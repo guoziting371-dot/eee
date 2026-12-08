@@ -1,0 +1,3773 @@
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-CN&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+  &lt;title&gt;如果我学了电气工程&lt;/title&gt;
+  &lt;script src=&quot;https://cdn.tailwindcss.com/3.4.17&quot;&gt;&lt;/script&gt;
+  &lt;style&gt;
+    @import url(&#39;https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap&#39;);
+    body {
+      font-family: &#39;Noto Sans SC&#39;, -apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, sans-serif;
+      background-color: #f4f6f9;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #0f172a;
+    }
+    .fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .envelope-open {
+      animation: envelopePop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes envelopePop {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .choice-btn {
+      transition: all 0.16s ease;
+    }
+    .choice-btn:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .choice-btn:not(:disabled):active {
+      transform: translateY(0);
+    }
+    /* Custom scrollbar for modals */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body class=&quot;min-h-screen flex flex-col&quot;&gt;
+
+  &lt;!-- Top Navigation / Status Bar --&gt;
+  &lt;header id=&quot;top-bar&quot; class=&quot;sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm hidden&quot;&gt;
+    &lt;div class=&quot;max-w-3xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2&quot;&gt;
+      &lt;div class=&quot;flex items-center gap-2.5 min-w-0&quot;&gt;
+        &lt;span id=&quot;hud-char&quot; class=&quot;inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0&quot;&gt;&lt;/span&gt;
+        &lt;span id=&quot;hud-stage&quot; class=&quot;text-xs font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0&quot;&gt;&lt;/span&gt;
+        &lt;span id=&quot;hud-meta&quot; class=&quot;text-xs text-slate-500 truncate hidden sm:inline&quot;&gt;&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;flex items-center gap-1.5 shrink-0&quot;&gt;
+        &lt;button id=&quot;btn-history&quot; type=&quot;button&quot; class=&quot;px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition&quot;&gt;
+          查看经历
+        &lt;/button&gt;
+        &lt;button id=&quot;btn-undo&quot; type=&quot;button&quot; class=&quot;px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed&quot;&gt;
+          返回上一步
+        &lt;/button&gt;
+        &lt;button id=&quot;btn-restart&quot; type=&quot;button&quot; class=&quot;px-2.5 py-1.5 text-xs font-medium rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 transition&quot;&gt;
+          重新开始
+        &lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;!-- Main Game Container --&gt;
+  &lt;main class=&quot;flex-1 w-full max-w-3xl mx-auto px-4 py-6 sm:py-8 flex flex-col&quot;&gt;
+    &lt;div id=&quot;game-root&quot; class=&quot;w-full fade-in&quot;&gt;&lt;/div&gt;
+  &lt;/main&gt;
+
+  &lt;!-- Modal: Experience / Timeline / Key Fork Jump --&gt;
+  &lt;div id=&quot;modal-overlay&quot; class=&quot;fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4&quot;&gt;
+    &lt;div class=&quot;bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden&quot;&gt;
+      &lt;div class=&quot;px-5 py-4 border-b border-slate-100 flex items-center justify-between&quot;&gt;
+        &lt;h3 id=&quot;modal-title&quot; class=&quot;text-base font-bold text-slate-900&quot;&gt;我的经历与关键节点&lt;/h3&gt;
+        &lt;button id=&quot;modal-close&quot; type=&quot;button&quot; class=&quot;p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100&quot;&gt;
+          &lt;svg class=&quot;w-5 h-5&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; viewBox=&quot;0 0 24 24&quot;&gt;&lt;path stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;2&quot; d=&quot;M6 18L18 6M6 6l12 12&quot;/&gt;&lt;/svg&gt;
+        &lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div id=&quot;modal-body&quot; class=&quot;p-5 overflow-y-auto space-y-4 text-sm&quot;&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- Toast / Confirm Dialog --&gt;
+  &lt;div id=&quot;confirm-overlay&quot; class=&quot;fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4&quot;&gt;
+    &lt;div class=&quot;bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5 space-y-4&quot;&gt;
+      &lt;h3 id=&quot;confirm-title&quot; class=&quot;text-base font-bold text-slate-900&quot;&gt;确认操作&lt;/h3&gt;
+      &lt;p id=&quot;confirm-msg&quot; class=&quot;text-sm text-slate-600 leading-relaxed&quot;&gt;&lt;/p&gt;
+      &lt;div class=&quot;flex justify-end gap-2 pt-2&quot;&gt;
+        &lt;button id=&quot;confirm-cancel&quot; type=&quot;button&quot; class=&quot;px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50&quot;&gt;取消&lt;/button&gt;
+        &lt;button id=&quot;confirm-ok&quot; type=&quot;button&quot; class=&quot;px-4 py-2 text-xs font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-700&quot;&gt;确定&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+&lt;script&gt;
+(function() {
+  &#39;use strict&#39;;
+
+  const STORAGE_KEY = &#39;ee_life_sim_v1&#39;;
+
+  const CHARACTERS = {
+    P1: {
+      id: &#39;P1&#39;,
+      name: &#39;林夏&#39;,
+      gender: &#39;女&#39;,
+      tagline: &#39;细致、耐心，愿意长期钻研，但不喜欢频繁搬家&#39;,
+      bg: &#39;来自浙江普通家庭，数学、物理较好，英语不稳定。家庭能支持正常上大学，但难以无限期支持毕业后不工作。&#39;,
+      traitTitle: &#39;人物专属选项&#39;,
+      traitDesc: &#39;外派邀请出现时，可提出“先短期试派，再决定是否签一年合同”。&#39;,
+      color: &#39;indigo&#39;,
+      avatarBg: &#39;#eef2ff&#39;,
+      avatarStroke: &#39;#4f46e5&#39;
+    },
+    P2: {
+      id: &#39;P2&#39;,
+      name: &#39;陈屿&#39;,
+      gender: &#39;男&#39;,
+      tagline: &#39;喜欢动手，能接受奔波，不喜欢长期重复工作&#39;,
+      bg: &#39;来自浙江普通家庭，数学、物理较好，英语不稳定。家庭能支持正常上大学，但难以无限期支持毕业后不工作。&#39;,
+      traitTitle: &#39;人物专属选项&#39;,
+      traitDesc: &#39;新人阶段可主动申请提前跟随项目驻场，较早获得现场经历（代价是离开当前城市，不自动加薪或晋升）。&#39;,
+      color: &#39;teal&#39;,
+      avatarBg: &#39;#f0fdfa&#39;,
+      avatarStroke: &#39;#0d9488&#39;
+    },
+    P3: {
+      id: &#39;P3&#39;,
+      name: &#39;许诺&#39;,
+      gender: &#39;女&#39;,
+      tagline: &#39;擅长沟通，愿意争取机会，不喜欢长时间独自研究&#39;,
+      bg: &#39;来自浙江普通家庭，数学、物理较好，英语不稳定。家庭能支持正常上大学，但难以无限期支持毕业后不工作。&#39;,
+      traitTitle: &#39;人物专属选项&#39;,
+      traitDesc: &#39;收到外部录用通知后，可先与原公司谈岗位调整，有机会获得“留下负责小项目”的替代方案。&#39;,
+      color: &#39;amber&#39;,
+      avatarBg: &#39;#fffbeb&#39;,
+      avatarStroke: &#39;#d97706&#39;
+    }
+  };
+
+  const UNIVERSITIES = [
+    {
+      id: &#39;ncepu&#39;,
+      name: &#39;华北电力大学（保定）&#39;,
+      major: &#39;电气工程及其自动化&#39;,
+      refScore: 652,
+      city: &#39;河北保定&#39;,
+      tag: &#39;电力行业底蕴深厚，电网与能源企业校招入口丰富&#39;,
+      desc: &#39;2025年浙江专业参考最低分 652分（历史参考，不作未来录取承诺）。&#39;
+    },
+    {
+      id: &#39;tiangong&#39;,
+      name: &#39;天津工业大学&#39;,
+      major: &#39;电气工程及其自动化&#39;,
+      refScore: 618,
+      city: &#39;天津&#39;,
+      tag: &#39;工科基础扎实，制造、控制与京津冀企业招聘渠道稳定&#39;,
+      desc: &#39;2025年浙江专业参考最低分 618分（历史参考，不作未来录取承诺）。&#39;
+    },
+    {
+      id: &#39;zwu&#39;,
+      name: &#39;浙江万里学院&#39;,
+      major: &#39;电气工程及其自动化&#39;,
+      refScore: 544,
+      city: &#39;浙江宁波&#39;,
+      tag: &#39;省内应用型培养，贴近长三角制造、调试与本地就业市场&#39;,
+      desc: &#39;2025年浙江专业参考最低分 544分（历史参考，不作未来录取承诺）。&#39;
+    }
+  ];
+
+  const CORE_COURSES = [
+    &#39;高等数学&#39;, &#39;大学物理&#39;, &#39;电路&#39;, &#39;电机学&#39;,
+    &#39;自动控制原理&#39;, &#39;电力电子技术&#39;, &#39;电力系统分析&#39;, &#39;信号与系统&#39;
+  ];
+
+  function createInitialState() {
+    return {
+      character: null,
+      stage: &#39;序章&#39;,
+      subjects: &#39;&#39;,
+      adjustedChem: false,
+      studyPlan: &#39;&#39;,
+      hasHsProject: false,
+      gaokaoScore: null,
+      university: &#39;&#39;,
+      uniId: &#39;&#39;,
+      uniFocus: &#39;&#39;,
+      internship: &#39;&#39;,
+      hasReturnOffer: false,
+      hasResearchExp: false,
+      hasFieldDelivery: false,
+      hasRdExp: false,
+      hasClientExp: false,
+      hasIntlExp: false,
+      degree: &#39;高中在读&#39;,
+      teacherCert: &#39;none&#39;, // &#39;none&#39; | &#39;hs_physics&#39; | &#39;vocational&#39;
+      currentRoute: &#39;&#39;,
+      company: &#39;&#39;,
+      role: &#39;&#39;,
+      location: &#39;浙江&#39;,
+      contract: &#39;&#39;,
+      overseasAllowanceActive: false,
+      overseasTrialPassed: false,
+      gd1Resolved: false,
+      gd2Resolved: false,
+      gd3Resolved: false,
+      ending: null,
+      logs: []
+    };
+  }
+
+  function cloneState(s) {
+    return JSON.parse(JSON.stringify(s));
+  }
+
+  function addLog(s, label, detail) {
+    s.logs.push({ label, detail });
+  }
+
+  function isFemale(s) {
+    return s.character === &#39;P1&#39; || s.character === &#39;P3&#39;;
+  }
+
+  function calcGaokaoScore(plan, keptProject) {
+    if (plan === &#39;补短板&#39;) return keptProject ? 635 : 660;
+    if (plan === &#39;优势优先&#39;) return keptProject ? 605 : 625;
+    if (plan === &#39;项目兼顾&#39;) return keptProject ? 560 : 620;
+    return 600;
+  }
+
+  // ==================== NODE DEFINITIONS ====================
+  // Each node: { id, stage, title, sceneType, propCard?(s), text(s), choices(s) }
+  // Choice: { id, text, group?, condition?(s), lockReason?(s), resultText(s), effect(s), nextNode(s) }
+
+  const NODES = {
+    // ---------- S1: 高中选科 ----------
+    S1: {
+      stage: &#39;高一·选科&#39;,
+      title: &#39;S1 高中选科表&#39;,
+      sceneType: &#39;subject_form&#39;,
+      text: (s) =&gt; `${CHARACTERS[s.character].name}站在高一下学期的分班选科节点。浙江高考选考需要在七门学科中选出三门。你想报考工科里的“电气工程及其自动化”，现在要把选科表交上去。`,
+      choices: [
+        {
+          id: &#39;S1_A&#39;,
+          text: &#39;物理 ＋ 化学 ＋ 地理&#39;,
+          resultText: () =&gt; &#39;你选择了“物理＋化学＋地理”，保留了本局电气工程及其自动化专业的报考资格。&#39;,
+          effect: (s) =&gt; {
+            s.subjects = &#39;物理＋化学＋地理&#39;;
+            s.stage = &#39;高二·学习&#39;;
+            addLog(s, &#39;高中选科&#39;, &#39;物理＋化学＋地理&#39;);
+          },
+          nextNode: () =&gt; &#39;S2&#39;
+        },
+        {
+          id: &#39;S1_B&#39;,
+          text: &#39;物理 ＋ 化学 ＋ 生物&#39;,
+          resultText: () =&gt; &#39;你选择了“物理＋化学＋生物”，保留了本局电气工程及其自动化专业的报考资格。&#39;,
+          effect: (s) =&gt; {
+            s.subjects = &#39;物理＋化学＋生物&#39;;
+            s.stage = &#39;高二·学习&#39;;
+            addLog(s, &#39;高中选科&#39;, &#39;物理＋化学＋生物&#39;);
+          },
+          nextNode: () =&gt; &#39;S2&#39;
+        },
+        {
+          id: &#39;S1_C&#39;,
+          text: &#39;物理 ＋ 地理 ＋ 政治&#39;,
+          resultText: () =&gt; &#39;提交后你核对高校招生选科要求，发现目标电气工程及其自动化专业要求“物理和化学必选”，当前组合无法直接报考。&#39;,
+          effect: (s) =&gt; {
+            s.subjects = &#39;物理＋地理＋政治&#39;;
+            addLog(s, &#39;高中选科&#39;, &#39;物理＋地理＋政治（暂缺化学）&#39;);
+          },
+          nextNode: () =&gt; &#39;S1_C&#39;
+        },
+        {
+          id: &#39;S1_D&#39;,
+          text: &#39;直接决定探索其他专业方向&#39;,
+          resultText: () =&gt; &#39;你决定不走电气工程路线，把目光转向其他学科领域。&#39;,
+          effect: (s) =&gt; {
+            s.subjects = &#39;其他专业方向&#39;;
+            addLog(s, &#39;选科转向&#39;, &#39;放弃电气工程报考路线&#39;);
+          },
+          nextNode: () =&gt; &#39;E01&#39;
+        }
+      ]
+    },
+
+    S1_C: {
+      stage: &#39;高一·选科调整&#39;,
+      title: &#39;S1-C 选科核对与调整&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;教务处公布选科调整窗口期：目前你的组合缺少化学，不满足目标院校电气工程专业的选考要求。如果改选化学，需要补上前面落下的化学基础课。&#39;,
+      choices: [
+        {
+          id: &#39;S1C_A&#39;,
+          text: &#39;在学校允许调整的阶段改选化学&#39;,
+          resultText: () =&gt; &#39;你提交了选科变更申请，把政治换成了化学，利用周末补齐了前期课程，重新回到电气报考路线。&#39;,
+          effect: (s) =&gt; {
+            s.subjects = &#39;物理＋化学＋地理（调整补课）&#39;;
+            s.adjustedChem = true;
+            s.stage = &#39;高二·学习&#39;;
+            addLog(s, &#39;选科调整&#39;, &#39;改选化学并完成补课&#39;);
+          },
+          nextNode: () =&gt; &#39;S2&#39;
+        },
+        {
+          id: &#39;S1C_B&#39;,
+          text: &#39;保留当前选科，选择其他专业&#39;,
+          resultText: () =&gt; &#39;你决定保留“物理＋地理＋政治”的组合，不再强行改科，准备在志愿时选择其他合适专业。&#39;,
+          effect: (s) =&gt; {
+            addLog(s, &#39;选科确认&#39;, &#39;保留非化学组合，转向其他专业&#39;);
+          },
+          nextNode: () =&gt; &#39;E01&#39;
+        }
+      ]
+    },
+
+    // ---------- S2: 学习时间分配 ----------
+    S2: {
+      stage: &#39;高二·时间分配&#39;,
+      title: &#39;S2 每周学习时间分配&#39;,
+      sceneType: &#39;schedule&#39;,
+      text: (s) =&gt; `${s.adjustedChem ? &#39;补完化学基础课后，&#39; : &#39;&#39;}高二的学习节奏明显加快。你的数学、物理基础不错，但英语成绩一直起伏不定。晚自习和周末的时间有限，你打算怎么分配？`,
+      choices: [
+        {
+          id: &#39;S2_A&#39;,
+          text: &#39;补短板：三晚数学、两晚英语、一晚理化错题，暂停社团&#39;,
+          resultText: () =&gt; &#39;你暂停了社团活动，把重心放在最薄弱的英语和错题整理上。&#39;,
+          effect: (s) =&gt; {
+            s.studyPlan = &#39;补短板&#39;;
+            s.stage = &#39;高三·取舍&#39;;
+            addLog(s, &#39;学习策略&#39;, &#39;补短板（稳英语+理化错题）&#39;);
+          },
+          nextNode: () =&gt; &#39;S3_DECISION&#39;
+        },
+        {
+          id: &#39;S2_B&#39;,
+          text: &#39;优势优先：四晚数学物理，其余时间完成其他科目&#39;,
+          resultText: () =&gt; &#39;你选择继续放大数理优势，其他科目保持正常作业节奏。&#39;,
+          effect: (s) =&gt; {
+            s.studyPlan = &#39;优势优先&#39;;
+            s.stage = &#39;高三·取舍&#39;;
+            addLog(s, &#39;学习策略&#39;, &#39;优势优先（重数理）&#39;);
+          },
+          nextNode: () =&gt; &#39;S3_DECISION&#39;
+        },
+        {
+          id: &#39;S2_C&#39;,
+          text: &#39;项目兼顾：四晚文化课、两晚编程与电子制作&#39;,
+          resultText: () =&gt; &#39;你在文化课之外保留了每周两晚的编程和单片机制作时间，在实验室里焊出了第一块电路板。&#39;,
+          effect: (s) =&gt; {
+            s.studyPlan = &#39;项目兼顾&#39;;
+            s.stage = &#39;高三·取舍&#39;;
+            addLog(s, &#39;学习策略&#39;, &#39;项目兼顾（文化课+电子制作）&#39;);
+          },
+          nextNode: () =&gt; &#39;S3_DECISION&#39;
+        }
+      ]
+    },
+
+    // ---------- S3: 高三取舍 ----------
+    S3_DECISION: {
+      stage: &#39;高三·最后冲刺&#39;,
+      title: &#39;S3 高三取舍：是否保留制作项目&#39;,
+      sceneType: &#39;default&#39;,
+      text: (s) =&gt; `进入高三，模拟考接踵而至。${s.studyPlan === &#39;项目兼顾&#39; ? &#39;你手头的电子制作项目还差最后的调试收尾，&#39; : &#39;科技社指导老师邀请高三同学参加最后一个工程小项目，&#39;}继续投入每周时间可能会分流刷题精力。这是高考前最后一次时间取舍。`,
+      choices: [
+        {
+          id: &#39;S3D_A&#39;,
+          text: &#39;退出项目，集中查漏补缺&#39;,
+          resultText: () =&gt; &#39;你暂时收起工具箱，把全部课余时间投入到一轮、二轮复习与查漏补缺中。&#39;,
+          effect: (s) =&gt; {
+            s.hasHsProject = false;
+            s.gaokaoScore = calcGaokaoScore(s.studyPlan, false);
+            s.stage = &#39;高考·查分与志愿&#39;;
+            addLog(s, &#39;高三取舍&#39;, &#39;退出项目，集中查漏补缺（无高中作品）&#39;);
+          },
+          nextNode: () =&gt; &#39;S3_SCORE&#39;
+        },
+        {
+          id: &#39;S3D_B&#39;,
+          text: &#39;保留制作项目，每周继续投入时间并在毕业前完成作品&#39;,
+          resultText: () =&gt; &#39;你坚持每周抽出固定时间调试电路和代码，终于在高中毕业前完成了一件完整的硬件控制作品。&#39;,
+          effect: (s) =&gt; {
+            s.hasHsProject = true;
+            s.gaokaoScore = calcGaokaoScore(s.studyPlan, true);
+            s.stage = &#39;高考·查分与志愿&#39;;
+            addLog(s, &#39;高三取舍&#39;, &#39;保留并完成高中制作作品&#39;);
+          },
+          nextNode: () =&gt; &#39;S3_SCORE&#39;
+        }
+      ]
+    },
+
+    // ---------- S3_SCORE: 查分与选校 ----------
+    S3_SCORE: {
+      stage: &#39;高考·查分志愿&#39;,
+      title: &#39;S3 高考成绩单与院校解锁&#39;,
+      sceneType: &#39;score_report&#39;,
+      text: (s) =&gt; `高考成绩公布：你的本局总分为 ${s.gaokaoScore} 分${s.hasHsProject ? &#39;，并带着一件完整的高中电子制作作品&#39; : &#39;，没有保留高中制作作品&#39;}。以下是根据2025年浙江电气工程及其自动化专业历史最低录取参考分解锁的院校（注：实际录取受位次、计划与志愿填报影响，参考线不作未来承诺）。`,
+      choices: (s) =&gt; {
+        const list = UNIVERSITIES.map(u =&gt; ({
+          id: `UNI_${u.id}`,
+          text: `报考 ${u.name}（电气工程及其自动化｜参考分 ${u.refScore}）`,
+          condition: (st) =&gt; st.gaokaoScore &gt;= u.refScore,
+          lockReason: (st) =&gt; `本局成绩 ${st.gaokaoScore} 分，未达到2025年浙江参考分 ${u.refScore} 分`,
+          resultText: (st) =&gt; `你的志愿被成功投档！你收到了来自 ${u.name} 电气工程及其自动化专业的模拟录取通知书。`,
+          effect: (st) =&gt; {
+            st.university = u.name;
+            st.uniId = u.id;
+            st.location = u.city;
+            st.degree = &#39;本科在读&#39;;
+            addLog(st, &#39;高考录取&#39;, `${st.gaokaoScore}分 → ${u.name}`);
+          },
+          nextNode: () =&gt; &#39;S3_ADMISSION&#39;
+        }));
+        list.push({
+          id: &#39;UNI_RETAKE&#39;,
+          text: &#39;对当前可选院校不满意，决定复读一年&#39;,
+          resultText: () =&gt; &#39;你仔细考虑后，决定放弃本轮志愿填报，收拾好课本再给自己一年的时间。&#39;,
+          effect: (st) =&gt; {
+            addLog(st, &#39;志愿决定&#39;, &#39;决定复读&#39;);
+          },
+          nextNode: () =&gt; &#39;E02&#39;
+        });
+        return list;
+      }
+    },
+
+    // ---------- S3_ADMISSION: 模拟录取通知书 ----------
+    S3_ADMISSION: {
+      stage: &#39;大学·入学&#39;,
+      title: &#39;模拟录取通知书&#39;,
+      sceneType: &#39;admission_letter&#39;,
+      text: (s) =&gt; `信封展开，印着「${s.university}」字样的模拟录取通知书展现在眼前。今年九月，你将前往${s.location}，正式进入电气工程及其自动化专业学习。`,
+      choices: [
+        {
+          id: &#39;S3_ADM_NEXT&#39;,
+          text: &#39;带着行李前往大学报到&#39;,
+          resultText: () =&gt; &#39;你办好了入学手续，领到了专业培养方案和第一学年的课表。&#39;,
+          effect: (s) =&gt; {
+            s.stage = &#39;大学·专业学习&#39;;
+          },
+          nextNode: () =&gt; &#39;S4&#39;
+        }
+      ]
+    },
+
+    // ---------- S4: 大学学习重点 ----------
+    S4: {
+      stage: &#39;大学·培养方案&#39;,
+      title: &#39;S4 大学共同课程与额外投入重点&#39;,
+      sceneType: &#39;uni_schedule&#39;,
+      text: (s) =&gt; `在${s.university}，所有电气工程及其自动化学生都要修完共同必修课（高等数学、大学物理、电路、电机学、自动控制原理、电力电子技术、电力系统分析等）。在完成必修课的前提下，你决定把额外的课余精力重点投向哪里？`,
+      choices: [
+        {
+          id: &#39;S4_A&#39;,
+          text: &#39;电力系统、继电保护与基础理论&#39;,
+          resultText: () =&gt; &#39;你深耕电力系统分析与继电保护，解锁了电力科研项目与电力企业招聘准备方向。&#39;,
+          effect: (s) =&gt; {
+            s.uniFocus = &#39;power&#39;;
+            addLog(s, &#39;大学重点&#39;, &#39;电力系统与继电保护&#39;);
+          },
+          nextNode: () =&gt; &#39;S5&#39;
+        },
+        {
+          id: &#39;S4_B&#39;,
+          text: &#39;自动控制、PLC与程序设计&#39;,
+          resultText: () =&gt; &#39;你泡在实验室调试PLC与嵌入式控制代码，完成了一套大学控制作品，解锁了设备企业技术实习。&#39;,
+          effect: (s) =&gt; {
+            s.uniFocus = &#39;control&#39;;
+            addLog(s, &#39;大学重点&#39;, &#39;自动控制、PLC与程序设计（有控制作品）&#39;);
+          },
+          nextNode: () =&gt; &#39;S5&#39;
+        },
+        {
+          id: &#39;S4_C&#39;,
+          text: &#39;电力电子与工程英语&#39;,
+          resultText: () =&gt; &#39;你一边钻研变流器拓扑，一边恶补工程英语与技术规范阅读，解锁了国际工程团队实习入口。&#39;,
+          effect: (s) =&gt; {
+            s.uniFocus = &#39;intl&#39;;
+            addLog(s, &#39;大学重点&#39;, &#39;电力电子与工程英语&#39;);
+          },
+          nextNode: () =&gt; &#39;S5&#39;
+        },
+        {
+          id: &#39;S4_D&#39;,
+          text: &#39;数学与研究训练&#39;,
+          resultText: () =&gt; &#39;你选修了高阶数学分析并跟进文献阅读训练，解锁了科研项目和集中考研准备。&#39;,
+          effect: (s) =&gt; {
+            s.uniFocus = &#39;research&#39;;
+            addLog(s, &#39;大学重点&#39;, &#39;数学与研究训练&#39;);
+          },
+          nextNode: () =&gt; &#39;S5&#39;
+        },
+        {
+          id: &#39;S4_E&#39;,
+          text: &#39;物理教学、普通话与教师资格准备&#39;,
+          resultText: () =&gt; &#39;你在完成电气必修课的同时系统准备普通话、教育学与物理试讲，解锁了教学实践入口。&#39;,
+          effect: (s) =&gt; {
+            s.uniFocus = &#39;teaching&#39;;
+            addLog(s, &#39;大学重点&#39;, &#39;物理教学与教师资格准备&#39;);
+          },
+          nextNode: () =&gt; &#39;S5&#39;
+        },
+        {
+          id: &#39;S4_F&#39;,
+          text: &#39;完成共同课程，把课外时间用于家庭事务或兼职&#39;,
+          resultText: () =&gt; &#39;你顺利跟上所有专业必修课，并用课余时间做兼职、分担家里事务。虽然没有专项项目邀请，但保留了基础就业、后续考研或考证入口。&#39;,
+          effect: (s) =&gt; {
+            s.uniFocus = &#39;family&#39;;
+            addLog(s, &#39;大学重点&#39;, &#39;完成必修课＋家庭事务/兼职&#39;);
+          },
+          nextNode: () =&gt; &#39;S5&#39;
+        }
+      ]
+    },
+
+    // ---------- S5: 关键暑假 ----------
+    S5: {
+      stage: &#39;大学·关键暑假&#39;,
+      title: &#39;S5 大三暑假的实习与实践选择&#39;,
+      sceneType: &#39;internship&#39;,
+      text: () =&gt; &#39;大三升大四的关键暑假到来，不同的暑期安排会直接决定你毕业时手握哪些招聘和深造入口。你打算如何度过这个暑假？&#39;,
+      choices: [
+        {
+          id: &#39;S5_A&#39;,
+          text: &#39;企业技术实习（设备研发与制造企业）&#39;,
+          condition: (s) =&gt; s.uniFocus === &#39;control&#39; || s.hasHsProject,
+          lockReason: () =&gt; &#39;需要大学控制作品（S4选自动控制/PLC）或高中制作作品&#39;,
+          resultText: () =&gt; &#39;你凭借作品通过了企业技术面试，在暑期独立完成了一个控制模块验证，并在结束时拿到了企业的留用意向。&#39;,
+          effect: (s) =&gt; {
+            s.internship = &#39;enterprise&#39;;
+            s.hasReturnOffer = true;
+            s.hasRdExp = true;
+            addLog(s, &#39;暑期经历&#39;, &#39;企业技术实习（获留用意向）&#39;);
+          },
+          nextNode: () =&gt; &#39;S6&#39;
+        },
+        {
+          id: &#39;S5_B&#39;,
+          text: &#39;科研项目（跟随课题组做实验与仿真）&#39;,
+          condition: (s) =&gt; s.uniFocus === &#39;power&#39; || s.uniFocus === &#39;research&#39;,
+          lockReason: () =&gt; &#39;需要S4电力基础理论或数学研究训练路线&#39;,
+          resultText: () =&gt; &#39;你整个暑假都在实验室跑仿真、整理数据，获得了扎实的科研项目经历。&#39;,
+          effect: (s) =&gt; {
+            s.internship = &#39;research&#39;;
+            s.hasResearchExp = true;
+            addLog(s, &#39;暑期经历&#39;, &#39;高校科研项目&#39;);
+          },
+          nextNode: () =&gt; &#39;S6&#39;
+        },
+        {
+          id: &#39;S5_C1&#39;,
+          text: &#39;电力认识实践（变电站与供电所跟班认知）&#39;,
+          resultText: () =&gt; &#39;你参加了面向本科生的电力认识实践，近距离接触了一二次设备与调度运行规程。&#39;,
+          effect: (s) =&gt; {
+            s.internship = &#39;power_practice&#39;;
+            addLog(s, &#39;暑期经历&#39;, &#39;电力认识实践&#39;);
+          },
+          nextNode: () =&gt; &#39;S6&#39;
+        },
+        {
+          id: &#39;S5_C2&#39;,
+          text: &#39;铁路认识实践（供电段与沿线接触网认知）&#39;,
+          resultText: () =&gt; &#39;你参加了铁路认识实践，了解了牵引变电所与铁路供电运维的基本作业流程。&#39;,
+          effect: (s) =&gt; {
+            s.internship = &#39;rail_practice&#39;;
+            addLog(s, &#39;暑期经历&#39;, &#39;铁路认识实践&#39;);
+          },
+          nextNode: () =&gt; &#39;S6&#39;
+        },
+        {
+          id: &#39;S5_D&#39;,
+          text: &#39;国际工程团队国内实习&#39;,
+          condition: (s) =&gt; s.uniFocus === &#39;intl&#39;,
+          lockReason: () =&gt; &#39;需要S4电力电子与工程英语路线&#39;,
+          resultText: () =&gt; &#39;你在国内总部协助国际工程团队翻译图纸与整理外方技术标准，获得了宝贵的国际项目经历（这不直接等同于已经出国工作）。&#39;,
+          effect: (s) =&gt; {
+            s.internship = &#39;intl_domestic&#39;;
+            s.hasIntlExp = true;
+            addLog(s, &#39;暑期经历&#39;, &#39;国际工程团队国内实习&#39;);
+          },
+          nextNode: () =&gt; &#39;S6&#39;
+        },
+        {
+          id: &#39;S5_E&#39;,
+          text: &#39;教学实践（中学/职校见习与试讲）&#39;,
+          condition: (s) =&gt; s.uniFocus === &#39;teaching&#39;,
+          lockReason: () =&gt; &#39;需要S4物理教学与教师资格准备路线&#39;,
+          resultText: () =&gt; &#39;你在指导老师带领下完成了听课见习与两次公开试讲，积累了教学实践经历（仍需完成教师资格认定才能持证上岗）。&#39;,
+          effect: (s) =&gt; {
+            s.internship = &#39;teaching_practice&#39;;
+            addLog(s, &#39;暑期经历&#39;, &#39;有指导的教学实践&#39;);
+          },
+          nextNode: () =&gt; &#39;S6&#39;
+        },
+        {
+          id: &#39;S5_F&#39;,
+          text: &#39;暑假留给家庭事务&#39;,
+          resultText: () =&gt; &#39;这个暑假你回到家里帮忙照料事务，保留了普通校园和社会招聘入口，但也错过了本轮专项实习。&#39;,
+          effect: (s) =&gt; {
+            s.internship = &#39;family&#39;;
+            addLog(s, &#39;暑期经历&#39;, &#39;处理家庭事务（无专项实习）&#39;);
+          },
+          nextNode: () =&gt; &#39;S6&#39;
+        }
+      ]
+    },
+
+    // ---------- S6: 毕业决定 ----------
+    S6: {
+      stage: &#39;大四·毕业季&#39;,
+      title: &#39;S6 毕业季的去向选择&#39;,
+      sceneType: &#39;graduation&#39;,
+      text: (s) =&gt; `穿着学位服拍完毕业照，${s.university}的四年本科生活即将画上句号。结合你过去的专业重点和暑期经历，下一步你打算怎么走？`,
+      choices: [
+        {
+          id: &#39;S6_A&#39;,
+          text: &#39;集中参加电力、铁路招聘&#39;,
+          resultText: () =&gt; &#39;你整理好简历和成绩单，开始密集投递电网与铁路系统招聘。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;本科&#39;;
+            addLog(s, &#39;毕业去向&#39;, &#39;参加电力/铁路招聘&#39;);
+          },
+          nextNode: () =&gt; &#39;S6_GRID_RAIL&#39;
+        },
+        {
+          id: &#39;S6_B&#39;,
+          text: &#39;接受企业留用（进入私企研发与制造线）&#39;,
+          condition: (s) =&gt; s.hasReturnOffer,
+          lockReason: () =&gt; &#39;需要企业技术实习经历及留用意向&#39;,
+          resultText: () =&gt; &#39;你接受了实习公司的正式留用offer，免去了漫长秋招，准备直接入职研发/制造部门。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;本科&#39;;
+            s.currentRoute = &#39;R4&#39;;
+            s.stage = &#39;职场·R4私企&#39;;
+            s.company = &#39;精研自动化设备有限公司&#39;;
+            s.location = &#39;杭州&#39;;
+            addLog(s, &#39;毕业去向&#39;, &#39;接受企业留用 → R4私企&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_W1&#39;
+        },
+        {
+          id: &#39;S6_C&#39;,
+          text: &#39;考研深造&#39;,
+          resultText: () =&gt; &#39;你决定继续攻读硕士研究生，投入到考研初试与复试的准备中。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;本科（考研中）&#39;;
+            s.stage = &#39;深造·考研&#39;;
+            addLog(s, &#39;毕业去向&#39;, &#39;选择考研&#39;);
+          },
+          nextNode: () =&gt; &#39;G1&#39;
+        },
+        {
+          id: &#39;S6_D&#39;,
+          text: &#39;完成教师资格相关流程，准备教师招聘&#39;,
+          resultText: () =&gt; &#39;你决定走教师路线，开始核对非师范生报考教师资格证与各地招聘公告。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;本科&#39;;
+            s.stage = &#39;求职·教师资格&#39;;
+            addLog(s, &#39;毕业去向&#39;, &#39;准备教师资格与教师招聘&#39;);
+          },
+          nextNode: () =&gt; &#39;T1&#39;
+        },
+        {
+          id: &#39;S6_E&#39;,
+          text: &#39;应聘国际工程企业（工程培养岗位）&#39;,
+          condition: (s) =&gt; s.hasIntlExp || s.uniFocus === &#39;intl&#39;,
+          lockReason: () =&gt; &#39;需要工程英语路线或国际工程团队实习经历&#39;,
+          resultText: () =&gt; &#39;你凭借工程英语和国际项目背景投递了国际工程企业，获得了进入海外项目培养梯队的机会。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;本科&#39;;
+            s.currentRoute = &#39;R5&#39;;
+            s.stage = &#39;职场·R5海外线&#39;;
+            s.company = &#39;华远国际工程有限公司&#39;;
+            s.location = &#39;北京/国内总部培养期&#39;;
+            addLog(s, &#39;毕业去向&#39;, &#39;应聘国际工程企业 → R5&#39;);
+          },
+          nextNode: () =&gt; &#39;R5_W1&#39;
+        },
+        {
+          id: &#39;S6_F&#39;,
+          text: &#39;普通企业求职（测试、维护、调试助理等基础入口）&#39;,
+          resultText: () =&gt; &#39;你参加了面向应届生的常规企业双选会，收到了一家机电与测试企业的面试邀请。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;本科&#39;;
+            s.currentRoute = &#39;R4&#39;;
+            s.stage = &#39;职场·基础入职&#39;;
+            s.company = &#39;恒达机电科技有限公司&#39;;
+            s.location = &#39;宁波&#39;;
+            addLog(s, &#39;毕业去向&#39;, &#39;普通企业求职（基础技术岗位）&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+        },
+        {
+          id: &#39;S6_G&#39;,
+          text: &#39;放弃电气相关求职，决定换行业&#39;,
+          resultText: () =&gt; &#39;经过四年的了解，你确认自己更适合其他行业赛道，决定不再局限于电气本专业。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;本科&#39;;
+            addLog(s, &#39;毕业去向&#39;, &#39;放弃电气求职，转行&#39;);
+          },
+          nextNode: () =&gt; &#39;E03&#39;
+        }
+      ]
+    },
+
+    // ---------- S6_GRID_RAIL: 电力/铁路招聘筛选 ----------
+    S6_GRID_RAIL: {
+      stage: &#39;校园招聘·电力与铁路&#39;,
+      title: &#39;电力与铁路系统招聘考核&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; {
+        const hasPrep = s.uniFocus === &#39;power&#39; || s.internship === &#39;power_practice&#39; || s.internship === &#39;rail_practice&#39; || s.uniId === &#39;ncepu&#39; || s.degree === &#39;硕士&#39;;
+        if (hasPrep) {
+          return `招聘公告显示：你的院校背景与专业/实践经历符合本轮电力与铁路供电相关岗位的报名条件。你可以选择主攻的方向（不同岗位笔试侧重不同）。`;
+        }
+        return `你参加了电力与铁路系统的常规招聘笔试。由于大学期间缺乏针对性的电力理论、电力认识实践或铁路实践积累，本轮部分重点运行与局段岗位在简历筛选或专业笔试中未能通过，目前还有以下可选路径：`;
+      },
+      choices: (s) =&gt; {
+        const gridQualified = s.uniFocus === &#39;power&#39; || s.internship === &#39;power_practice&#39; || s.uniId === &#39;ncepu&#39; || s.degree === &#39;硕士&#39;;
+        const railQualified = s.internship === &#39;rail_practice&#39; || s.uniFocus === &#39;power&#39; || s.uniFocus === &#39;control&#39; || s.uniId === &#39;ncepu&#39; || s.uniId === &#39;tiangong&#39;;
+        const list = [];
+        list.push({
+          id: &#39;GR_GRID&#39;,
+          text: &#39;应聘电网系统岗位（县域/偏远站点/技术支持）&#39;,
+          condition: () =&gt; gridQualified,
+          lockReason: () =&gt; &#39;本轮电网校招侧重电力系统理论、电力认识实践或电力院校/硕士入口，当前条件未通过初筛&#39;,
+          resultText: () =&gt; &#39;你顺利通过了电网统一笔试与综合面试，收到了拟录用通知，需要确认具体岗位层级。&#39;,
+          effect: (st) =&gt; {
+            st.currentRoute = &#39;R1&#39;;
+            st.stage = &#39;职场·R1电网国企&#39;;
+            st.company = &#39;国网某省电力公司（模拟）&#39;;
+            addLog(st, &#39;招聘通过&#39;, &#39;通过电网系统招聘 → R1&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_W1&#39;
+        });
+        list.push({
+          id: &#39;GR_RAIL&#39;,
+          text: &#39;应聘铁路供电与运维岗位（供电段）&#39;,
+          condition: () =&gt; railQualified,
+          lockReason: () =&gt; &#39;本轮铁路供电段优先考虑铁路实践或电力/控制匹配背景，当前未通过专业面试&#39;,
+          resultText: () =&gt; &#39;你通过了铁路局供电段专业面试，电气工程及其自动化专业符合供电运维岗位要求。&#39;,
+          effect: (st) =&gt; {
+            st.currentRoute = &#39;R2&#39;;
+            st.stage = &#39;职场·R2铁路供电&#39;;
+            st.company = &#39;某铁路局供电段（模拟）&#39;;
+            addLog(st, &#39;招聘通过&#39;, &#39;通过铁路供电段招聘 → R2&#39;);
+          },
+          nextNode: () =&gt; &#39;R2_W1&#39;
+        });
+        list.push({
+          id: &#39;GR_CONST&#39;,
+          text: &#39;转投电力施工与设备调试工程公司（接受驻场项目）&#39;,
+          resultText: () =&gt; &#39;你把简历投向了承接电网与铁路施工调试的工程公司，对方看重你的电气本科学历，发来了施工调试岗位录用通知。&#39;,
+          effect: (st) =&gt; {
+            st.currentRoute = &#39;R3&#39;;
+            st.stage = &#39;职场·R3工程施工&#39;;
+            st.company = &#39;启明电力工程安装有限公司&#39;;
+            addLog(st, &#39;招聘转投&#39;, &#39;入职工程施工与设备调试企业 → R3&#39;);
+          },
+          nextNode: () =&gt; &#39;R3_W1&#39;
+        });
+        list.push({
+          id: &#39;GR_PRIV&#39;,
+          text: &#39;改投普通制造/测试企业岗位&#39;,
+          resultText: () =&gt; &#39;你及时调整求职策略，转向长三角电气设备制造与测试企业。&#39;,
+          effect: (st) =&gt; {
+            st.currentRoute = &#39;R4&#39;;
+            st.stage = &#39;职场·R4私企&#39;;
+            st.company = &#39;恒达机电科技有限公司&#39;;
+            st.location = &#39;宁波&#39;;
+            addLog(st, &#39;招聘转投&#39;, &#39;转向设备制造企业 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+        });
+        return list;
+      }
+    },
+
+    // ==================== G 研究生分支 ====================
+    G1: {
+      stage: &#39;深造·考研结果&#39;,
+      title: &#39;G1 考研初试与复试结果&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; {
+        const passed = s.uniFocus === &#39;research&#39; || s.uniFocus === &#39;power&#39; || s.internship === &#39;research&#39; || s.gaokaoScore &gt;= 625;
+        if (passed) {
+          return `考研成绩与复试结果公布：凭借扎实的数理理论基础与${s.internship === &#39;research&#39; ? &#39;科研项目经历&#39; : &#39;系统备考&#39;}，你顺利被电气工程硕士研究生项目录取！`;
+        }
+        return `考研结果公布：你的专业课与数学发挥一般，英语也拖了后腿，总分与目标院校复试线差了几分，本轮未能考上。`;
+      },
+      choices: (s) =&gt; {
+        const passed = s.uniFocus === &#39;research&#39; || s.uniFocus === &#39;power&#39; || s.internship === &#39;research&#39; || s.gaokaoScore &gt;= 625;
+        if (passed) {
+          return [{
+            id: &#39;G1_PASS&#39;,
+            text: &#39;入学读研，确定硕士期间培养重点&#39;,
+            resultText: () =&gt; &#39;你正式成为一名电气工程硕士研究生。&#39;,
+            effect: (st) =&gt; {
+              st.degree = &#39;硕士在读&#39;;
+              st.stage = &#39;深造·硕士阶段&#39;;
+              addLog(st, &#39;考研结果&#39;, &#39;考上电气工程硕士研究生&#39;);
+            },
+            nextNode: () =&gt; &#39;G2&#39;
+          }];
+        }
+        return [
+          {
+            id: &#39;G1_FAIL_ADJ&#39;,
+            text: &#39;参加调剂与补招，进入应用型工科硕士项目&#39;,
+            resultText: () =&gt; &#39;你迅速联系有调剂名额的院校，在补招阶段成功上岸，进入偏向工程应用的硕士课题组。&#39;,
+            effect: (st) =&gt; {
+              st.degree = &#39;硕士在读&#39;;
+              st.stage = &#39;深造·硕士阶段&#39;;
+              addLog(st, &#39;考研补招&#39;, &#39;通过调剂考上硕士研究生&#39;);
+            },
+            nextNode: () =&gt; &#39;G2&#39;
+          },
+          {
+            id: &#39;G1_FAIL_RETRY&#39;,
+            text: &#39;决定脱产二战，再准备一年&#39;,
+            resultText: () =&gt; &#39;你不甘心与目标失之交臂，决定在家或租房再系统复习一年。&#39;,
+            effect: (st) =&gt; {
+              st.degree = &#39;本科&#39;;
+              addLog(st, &#39;考研决定&#39;, &#39;决定二战考研&#39;);
+            },
+            nextNode: () =&gt; &#39;E04&#39;
+          },
+          {
+            id: &#39;G1_FAIL_TEACH&#39;,
+            text: &#39;放弃二战，转向教师资格与教师招聘准备&#39;,
+            resultText: () =&gt; &#39;你及时止损，决定利用本科学历报考教师资格证，走教师求职路线。&#39;,
+            effect: (st) =&gt; {
+              st.degree = &#39;本科&#39;;
+              st.stage = &#39;求职·教师资格&#39;;
+              addLog(st, &#39;考研转向&#39;, &#39;未考上后转教师准备&#39;);
+            },
+            nextNode: () =&gt; &#39;T1&#39;
+          },
+          {
+            id: &#39;G1_FAIL_WORK&#39;,
+            text: &#39;参加春季校园招聘，进入企业工作&#39;,
+            resultText: () =&gt; &#39;你马上投身春招，凭借电气本科学历进入设备制造与测试企业。&#39;,
+            effect: (st) =&gt; {
+              st.degree = &#39;本科&#39;;
+              st.currentRoute = &#39;R4&#39;;
+              st.company = &#39;恒达机电科技有限公司&#39;;
+              st.location = &#39;宁波&#39;;
+              addLog(st, &#39;考研转向&#39;, &#39;参加春招入职企业&#39;);
+            },
+            nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+          }
+        ];
+      }
+    },
+
+    G2: {
+      stage: &#39;深造·硕士培养&#39;,
+      title: &#39;G2 读研期间的课题与方向选择&#39;,
+      sceneType: &#39;uni_schedule&#39;,
+      text: () =&gt; &#39;硕士期间导师课题组有不同方向的任务，这会决定你毕业时的核心竞争力与求职去向。&#39;,
+      choices: [
+        {
+          id: &#39;G2_RD&#39;,
+          text: &#39;承接企业横向研发项目（样机开发与联合调试）&#39;,
+          resultText: () =&gt; &#39;你在研二期间主导了一款电源控制器的样机开发，积累了完整的企业研发与客户沟通经历。&#39;,
+          effect: (s) =&gt; {
+            s.hasRdExp = true;
+            s.hasClientExp = true;
+            s.degree = &#39;硕士&#39;;
+            addLog(s, &#39;硕士经历&#39;, &#39;企业横向研发项目&#39;);
+          },
+          nextNode: () =&gt; &#39;G3&#39;
+        },
+        {
+          id: &#39;G2_ACA&#39;,
+          text: &#39;专注学术研究与高水平论文发表&#39;,
+          resultText: () =&gt; &#39;你完成了一系列深度机理仿真并发表了学术论文，积累了科研经历，具备继续读博或应聘研究机构的基础。&#39;,
+          effect: (s) =&gt; {
+            s.hasResearchExp = true;
+            s.degree = &#39;硕士&#39;;
+            addLog(s, &#39;硕士经历&#39;, &#39;学术研究与论文发表&#39;);
+          },
+          nextNode: () =&gt; &#39;G3&#39;
+        },
+        {
+          id: &#39;G2_TEACH&#39;,
+          text: &#39;在完成科研任务之余，系统准备高校/中学教学方向与教资&#39;,
+          resultText: () =&gt; &#39;你担任了本科生电路实验助教，并同步准备教师资格，明确了教学方向。&#39;,
+          effect: (s) =&gt; {
+            s.uniFocus = &#39;teaching&#39;;
+            s.degree = &#39;硕士&#39;;
+            addLog(s, &#39;硕士经历&#39;, &#39;助教经历与教学方向准备&#39;);
+          },
+          nextNode: () =&gt; &#39;G3&#39;
+        }
+      ]
+    },
+
+    G3: {
+      stage: &#39;深造·硕士毕业&#39;,
+      title: &#39;G3 硕士毕业去向选择&#39;,
+      sceneType: &#39;graduation&#39;,
+      text: () =&gt; &#39;硕士论文答辩顺利通过，你拿到了工学硕士学位。面对不同的职业入口，你的选择是：&#39;,
+      choices: [
+        {
+          id: &#39;G3_R4&#39;,
+          text: &#39;进入企业研发部门（核心硬件/控制算法岗）&#39;,
+          resultText: () =&gt; &#39;硕士学历让你绕过了基础测试岗，直接进入头部电力电子企业的研发中心。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.stage = &#39;职场·R4硕士研发&#39;;
+            s.company = &#39;远景智控电气有限公司&#39;;
+            s.location = &#39;苏州&#39;;
+            addLog(s, &#39;硕士毕业&#39;, &#39;进入企业研发岗 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_W1&#39;
+        },
+        {
+          id: &#39;G3_INST&#39;,
+          text: &#39;应聘符合条件的研究机构（科研项目岗）&#39;,
+          condition: (s) =&gt; s.hasResearchExp,
+          lockReason: () =&gt; &#39;研究机构科研岗位需要学术研究或科研项目经历&#39;,
+          resultText: () =&gt; &#39;你凭借硕士期间的科研成果通过了研究所的技术评审，正式入职科研项目组。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R7&#39;;
+            s.stage = &#39;职场·R7研究机构&#39;;
+            s.company = &#39;华东能源电力研究院（模拟）&#39;;
+            s.location = &#39;南京&#39;;
+            addLog(s, &#39;硕士毕业&#39;, &#39;入职研究机构 → R7&#39;);
+          },
+          nextNode: () =&gt; &#39;R7_INST_W1&#39;
+        },
+        {
+          id: &#39;G3_PHD&#39;,
+          text: &#39;继续攻读博士学位&#39;,
+          resultText: () =&gt; &#39;你决定再投入数年时间攻读电气工程博士学位（学业时间推进，毕业后仍需参加公开招聘）。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;博士在读&#39;;
+            s.stage = &#39;深造·博士阶段&#39;;
+            addLog(s, &#39;继续深造&#39;, &#39;攻读电气工程博士&#39;);
+          },
+          nextNode: () =&gt; &#39;G4_PHD&#39;
+        },
+        {
+          id: &#39;G3_GRID&#39;,
+          text: &#39;参加电网/铁路高层次校园招聘&#39;,
+          resultText: () =&gt; &#39;你以硕士学历报名电网技术支持与研究岗位招聘。&#39;,
+          effect: (s) =&gt; {
+            addLog(s, &#39;硕士毕业&#39;, &#39;参加电网/铁路校招&#39;);
+          },
+          nextNode: () =&gt; &#39;S6_GRID_RAIL&#39;
+        },
+        {
+          id: &#39;G3_TEACH&#39;,
+          text: &#39;发现不喜欢长期科研，转向教师岗位准备&#39;,
+          resultText: () =&gt; &#39;你确认自己更喜欢站上讲台，决定先核对教师资格与专业匹配要求。&#39;,
+          effect: (s) =&gt; {
+            s.stage = &#39;求职·教师资格&#39;;
+            addLog(s, &#39;硕士转向&#39;, &#39;转入教师资格与招聘流程&#39;);
+          },
+          nextNode: () =&gt; &#39;T1&#39;
+        }
+      ]
+    },
+
+    G4_PHD: {
+      stage: &#39;深造·博士毕业&#39;,
+      title: &#39;G4 博士毕业与公开招聘&#39;,
+      sceneType: &#39;graduation&#39;,
+      text: () =&gt; &#39;经过四年多的攻坚与盲审，你终于顺利博士毕业，拿到工学博士学位。但博士毕业并不自动等于获得高校教职，你仍需凭论文、项目和试讲参加各单位的公开招聘。&#39;,
+      choices: [
+        {
+          id: &#39;G4_UNI&#39;,
+          text: &#39;应聘高校讲师/专任教师岗位&#39;,
+          resultText: () =&gt; &#39;你投递了多所工科高校，经过学术汇报与试讲考核，最终获得了一所大学电气学院的录用通知。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;博士&#39;;
+            s.currentRoute = &#39;R7&#39;;
+            s.stage = &#39;职场·R7高校教研&#39;;
+            s.company = &#39;江南理工大学电气学院（模拟）&#39;;
+            s.location = &#39;无锡&#39;;
+            addLog(s, &#39;博士毕业&#39;, &#39;通过高校招聘 → R7高校路线&#39;);
+          },
+          nextNode: () =&gt; &#39;R7_UNI_W1&#39;
+        },
+        {
+          id: &#39;G4_INST&#39;,
+          text: &#39;应聘国家级/省部级研究机构研发岗位&#39;,
+          resultText: () =&gt; &#39;你通过了研究机构的同行评审与答辩，加入新型电力系统核心攻关团队。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;博士&#39;;
+            s.currentRoute = &#39;R7&#39;;
+            s.stage = &#39;职场·R7研究机构&#39;;
+            s.company = &#39;国家能源技术研究院（模拟）&#39;;
+            s.location = &#39;北京&#39;;
+            addLog(s, &#39;博士毕业&#39;, &#39;通过研究机构招聘 → R7&#39;);
+          },
+          nextNode: () =&gt; &#39;R7_INST_W1&#39;
+        },
+        {
+          id: &#39;G4_R4&#39;,
+          text: &#39;回企业研发中心担任高级研发工程师&#39;,
+          resultText: () =&gt; &#39;你看重产业落地速度，选择加入头部企业前沿技术研究院。&#39;,
+          effect: (s) =&gt; {
+            s.degree = &#39;博士&#39;;
+            s.currentRoute = &#39;R4&#39;;
+            s.stage = &#39;职场·R4企业研发&#39;;
+            s.company = &#39;远景智控电气有限公司&#39;;
+            s.location = &#39;苏州&#39;;
+            addLog(s, &#39;博士毕业&#39;, &#39;入职企业研发 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_W1&#39;
+        }
+      ]
+    },
+
+    // ==================== T 教师资格与应聘分支 ====================
+    T1: {
+      stage: &#39;教师·资格报考&#39;,
+      title: &#39;T1 非师范生教师资格报考与认定&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;非师范生可以报考教师资格考试，但流程严谨：需要通过笔试、面试，并满足普通话等级、体检等要求完成资格认定；更重要的是，考到证不等于学校自动录用。&#39;,
+      choices: (s) =&gt; {
+        const prepared = s.uniFocus === &#39;teaching&#39; || s.internship === &#39;teaching_practice&#39; || s.gaokaoScore &gt;= 605 || s.degree === &#39;硕士&#39;;
+        if (prepared) {
+          return [{
+            id: &#39;T1_PASS&#39;,
+            text: &#39;参加教资笔试、面试与普通话认定&#39;,
+            resultText: () =&gt; &#39;你顺利通过了教育知识与能力、学科知识笔试及试讲面试，普通话与体检也全部达标，拿到了教师资格认定。&#39;,
+            effect: (st) =&gt; {
+              st.teacherCert = &#39;hs_physics&#39;;
+              addLog(st, &#39;资格认定&#39;, &#39;取得物理教师资格认定&#39;);
+            },
+            nextNode: () =&gt; &#39;T2&#39;
+          }];
+        }
+        return [
+          {
+            id: &#39;T1_FAIL_PREP&#39;,
+            text: &#39;直接参加教资面试与普通话测试&#39;,
+            resultText: () =&gt; &#39;由于之前没有做教学准备，你在普通话测试和无生试讲环节发挥失常，未能通过本轮认定。&#39;,
+            effect: (st) =&gt; {
+              addLog(st, &#39;资格受阻&#39;, &#39;首次教资试讲/普通话未通过&#39;);
+            },
+            nextNode: () =&gt; &#39;T1_RETEST&#39;
+          }
+        ];
+      }
+    },
+
+    T1_RETEST: {
+      stage: &#39;教师·补考取舍&#39;,
+      title: &#39;T1 教资补考或转向&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;首次未能通过资格认定，你可以选择花几个月系统补考，或者及时转向企业求职。&#39;,
+      choices: [
+        {
+          id: &#39;T1R_A&#39;,
+          text: &#39;认真备考三个月，参加下一轮普通话与面试补考&#39;,
+          resultText: () =&gt; &#39;经过三个月刻意练习，你顺利通过了补考并完成了教师资格认定。&#39;,
+          effect: (s) =&gt; {
+            s.teacherCert = &#39;hs_physics&#39;;
+            addLog(s, &#39;资格认定&#39;, &#39;补考通过，取得教师资格&#39;);
+          },
+          nextNode: () =&gt; &#39;T2&#39;
+        },
+        {
+          id: &#39;T1R_B&#39;,
+          text: &#39;放弃考证，回企业求职&#39;,
+          resultText: () =&gt; &#39;你决定不再耗在考证上，整理简历投向制造与测试企业。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;恒达机电科技有限公司&#39;;
+            s.location = &#39;宁波&#39;;
+            addLog(s, &#39;求职转向&#39;, &#39;放弃教资，回企业求职 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+        }
+      ]
+    },
+
+    T2: {
+      stage: &#39;教师·招聘匹配&#39;,
+      title: &#39;T2 查看招聘公告与专业匹配&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;拿着教师资格证翻看各地学校招聘公告时，你发现了一个现实问题：不同学校和地区对中学物理岗位的“专业要求”完全不同。有的地区允许电气工程及其自动化报考物理教师，有的则严格限定为物理学或师范类专业。&#39;,
+      choices: [
+        {
+          id: &#39;T2_A&#39;,
+          text: &#39;申请明确接受电气工程专业的中学物理岗位（跨区筛选）&#39;,
+          resultText: () =&gt; &#39;你仔细核对公告附件的专业目录，锁定了一批接受工科电气专业的中学物理招聘岗位并报名参加试讲。&#39;,
+          effect: (s) =&gt; {
+            addLog(s, &#39;教师应聘&#39;, &#39;报考接受电气专业的中学物理岗&#39;);
+          },
+          nextNode: () =&gt; &#39;T3_PHYSICS&#39;
+        },
+        {
+          id: &#39;T2_B&#39;,
+          text: &#39;本地目标中学物理岗不接受电气专业，决定改走职校电气教学&#39;,
+          resultText: () =&gt; &#39;你发现心仪的本地重点中学只招收物理学专业，转而了解职业学校电气专业课教师的招聘条件。&#39;,
+          effect: (s) =&gt; {
+            addLog(s, &#39;教师转向&#39;, &#39;因专业限制转向职校电气教学&#39;);
+          },
+          nextNode: () =&gt; &#39;T3_VOCATIONAL&#39;
+        },
+        {
+          id: &#39;T2_C&#39;,
+          text: &#39;直接选择职业学校电气专业教学岗位&#39;,
+          resultText: () =&gt; &#39;你想把学过的电路、PLC和实训技能直接教给学生，开始按职校专业课教师的资格与实操要求准备应聘。&#39;,
+          effect: (s) =&gt; {
+            addLog(s, &#39;教师应聘&#39;, &#39;准备职业学校电气专业教学岗&#39;);
+          },
+          nextNode: () =&gt; &#39;T3_VOCATIONAL&#39;
+        },
+        {
+          id: &#39;T2_D&#39;,
+          text: &#39;符合条件的学校离家太远，放弃教师路线回企业求职&#39;,
+          resultText: () =&gt; &#39;综合考虑地点和专业限制后，你决定重回电气工程企业赛道。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;恒达机电科技有限公司&#39;;
+            s.location = &#39;宁波&#39;;
+            addLog(s, &#39;求职转向&#39;, &#39;放弃教师应聘，回企业 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+        }
+      ]
+    },
+
+    T3_PHYSICS: {
+      stage: &#39;教师·中学招聘&#39;,
+      title: &#39;T3 中学物理岗位招聘结果&#39;,
+      sceneType: &#39;offer&#39;,
+      text: () =&gt; &#39;经过笔试和15分钟片段教学试讲，你收到了两所不同性质学校的面试反馈：一所是实行合同制聘用的公办中学，另一所是办学灵活的民办中学。&#39;,
+      choices: [
+        {
+          id: &#39;T3P_PUB&#39;,
+          text: &#39;入职公办中学物理岗位（本局合同注明为非事业编制聘用制）&#39;,
+          resultText: () =&gt; &#39;你正式签约入职这所公办中学，成为一名高中/初中物理教师。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R6&#39;;
+            s.stage = &#39;职场·R6公办教师&#39;;
+            s.company = &#39;澄明实验中学（公办合同制）&#39;;
+            s.location = &#39;浙江绍兴&#39;;
+            addLog(s, &#39;教师录用&#39;, &#39;公办中学物理教师（聘用制）&#39;);
+          },
+          nextNode: () =&gt; &#39;R6_PUB_W1&#39;
+        },
+        {
+          id: &#39;T3P_PRIV&#39;,
+          text: &#39;入职民办学校物理岗位&#39;,
+          resultText: () =&gt; &#39;你接受了民办学校的录用通知，合同明确了课时量与学期考核标准。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R6&#39;;
+            s.stage = &#39;职场·R6民办教师&#39;;
+            s.company = &#39;星河民办中学&#39;;
+            s.location = &#39;浙江温州&#39;;
+            addLog(s, &#39;教师录用&#39;, &#39;民办中学物理教师&#39;);
+          },
+          nextNode: () =&gt; &#39;R6_PRIV_W1&#39;
+        }
+      ]
+    },
+
+    T3_VOCATIONAL: {
+      stage: &#39;教师·职校资格与招聘&#39;,
+      title: &#39;T3 职业学校电气专业教学准备&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;职业学校电气教学不能自动沿用一张中学物理教资——目标岗位要求具备中等职业学校专业课/实习指导教师资格对应条件，并通过实操技能试讲。&#39;,
+      choices: [
+        {
+          id: &#39;T3V_GO&#39;,
+          text: &#39;补充完成职校专业课资格认定与实操试讲，应聘职校岗位&#39;,
+          resultText: () =&gt; &#39;你在考核中现场演示了PLC控制接线与故障排查，顺利通过职业学校招聘！&#39;,
+          effect: (s) =&gt; {
+            s.teacherCert = &#39;vocational&#39;;
+            s.currentRoute = &#39;R6&#39;;
+            s.stage = &#39;职场·R6职校教师&#39;;
+            s.company = &#39;浙东机电职业技术学校&#39;;
+            s.location = &#39;浙江台州&#39;;
+            addLog(s, &#39;教师录用&#39;, &#39;职校电气专业教师&#39;);
+          },
+          nextNode: () =&gt; &#39;R6_VOC_W1&#39;
+        },
+        {
+          id: &#39;T3V_R4&#39;,
+          text: &#39;先去企业攒工程经验，不急着进职校&#39;,
+          resultText: () =&gt; &#39;你决定先去制造业积累一线工程经验，以后再看双师型教师机会。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;恒达机电科技有限公司&#39;;
+            s.location = &#39;宁波&#39;;
+            addLog(s, &#39;求职转向&#39;, &#39;先入企业积累经验 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+        }
+      ]
+    },
+
+    // ==================== R1 电网国企线 (W1-W6) ====================
+    R1_W1: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W1 选择具体电网录用岗位&#39;,
+      sceneType: &#39;offer&#39;,
+      text: (s) =&gt; `你拿到了${s.company}的录用资格。系统内不同单位的地点、轮班节奏和工作性质差异很大：`,
+      choices: [
+        {
+          id: &#39;R1W1_COUNTY&#39;,
+          text: &#39;接受县域供电公司运维岗位（需要基层轮班）&#39;,
+          resultText: () =&gt; &#39;你接受了县域岗位，放弃了本轮城区岗位应聘，准备去县城报到。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;县域供电运维专责&#39;;
+            s.location = &#39;浙江某县级市&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 7,800元（游戏模拟）&#39;;
+            addLog(s, &#39;入职岗位&#39;, &#39;县域供电运维岗&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_COUNTY_W2&#39;
+        },
+        {
+          id: &#39;R1W1_REMOTE&#39;,
+          text: &#39;接受偏远地区变电站/输电站点岗位&#39;,
+          resultText: () =&gt; &#39;你选择去偏远站点锻炼，虽然离市区远、值守辛苦，但能较早独立负责设备运行。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;偏远站点值班运维&#39;;
+            s.location = &#39;山区/海岛供电站点&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 8,200元含艰苦边远补助（游戏模拟）&#39;;
+            addLog(s, &#39;入职岗位&#39;, &#39;偏远站点运行岗位&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_REMOTE_W2&#39;
+        },
+        {
+          id: &#39;R1W1_TECH&#39;,
+          text: &#39;应聘省/市级技术支持或继电保护研究岗位&#39;,
+          condition: (s) =&gt; s.uniId === &#39;ncepu&#39; || s.degree === &#39;硕士&#39; || s.degree === &#39;博士&#39; || s.hasResearchExp,
+          lockReason: () =&gt; &#39;本轮市级技术支持/研究岗要求电力院校、硕士以上或科研项目背景&#39;,
+          resultText: () =&gt; &#39;你通过了市级电科院/技术中心二次专业笔试，顺利进入技术支持岗位。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;继电保护技术支持工程师&#39;;
+            s.location = &#39;省会城市&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 9,500元（游戏模拟）&#39;;
+            addLog(s, &#39;入职岗位&#39;, &#39;技术支持与研究岗&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_TECH_W2&#39;
+        }
+      ]
+    },
+
+    // R1 县域分支 W2 -&gt; W3 -&gt; W4 -&gt; W5 -&gt; W6
+    R1_COUNTY_W2: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W2 首次迎峰度夏与倒闸操作&#39;,
+      sceneType: &#39;badge&#39;,
+      text: () =&gt; &#39;入职第一年夏天，负荷屡创新高。半夜变电站跳闸告警，你第一次跟着老师傅在现场核对保护定值、执行倒闸操作，体会到了运行责任的重量。&#39;,
+      choices: [
+        {
+          id: &#39;R1C_W2_A&#39;,
+          text: &#39;认真梳理辖区线路台账，主动承担夜间故障排查&#39;,
+          resultText: () =&gt; &#39;你把辖区十几条主干线路的负荷特性摸得一清二楚，积累了扎实的现场运维能力。&#39;,
+          effect: (s) =&gt; {
+            s.hasFieldDelivery = true;
+            addLog(s, &#39;工作积累&#39;, &#39;完成县域迎峰度夏保电&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_COUNTY_W3&#39;
+        }
+      ]
+    },
+
+    R1_COUNTY_W3: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W3 轮班与去留取舍&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;工作进入第三年，长期“四班两运转”的倒班节奏让你很难和家人朋友对齐休息时间。恰好市公司开放内部岗位竞聘，你打算怎么选？&#39;,
+      choices: [
+        {
+          id: &#39;R1C_W3_STAY&#39;,
+          text: &#39;留在县域继续发展，争取成为技术骨干&#39;,
+          resultText: () =&gt; &#39;你决定扎根县城，稳定的生活半径让你能兼顾工作与家庭。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;职业取舍&#39;, &#39;决定留在县域发展&#39;); },
+          nextNode: () =&gt; &#39;R1_COUNTY_W4&#39;
+        },
+        {
+          id: &#39;R1C_W3_COMP&#39;,
+          text: &#39;报名内部岗位竞聘，争取调入城区专业部门&#39;,
+          resultText: () =&gt; &#39;你报名参加了市公司调控/运检部的内部竞聘。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;内部竞聘&#39;, &#39;报名城区岗位竞聘&#39;); },
+          nextNode: () =&gt; &#39;R1_COUNTY_W4_COMP&#39;
+        },
+        {
+          id: &#39;R1C_W3_LEAVE&#39;,
+          text: &#39;实在不想继续轮班，申请内部转岗或离职去设备企业&#39;,
+          resultText: () =&gt; &#39;你决定告别国企倒班生活，拿着电网运行经验去应聘电力设备私企。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;远景智控电气有限公司&#39;;
+            s.location = &#39;杭州&#39;;
+            addLog(s, &#39;职业转线&#39;, &#39;离开电网轮班，转入设备企业 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_W1&#39;
+        }
+      ]
+    },
+
+    R1_COUNTY_W4: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W4 县域配网自动化改造&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;县公司启动配网自动化改造，老班长推荐熟悉现场的你牵头测试新装的智能开关终端。&#39;,
+      choices: [
+        {
+          id: &#39;R1C_W4_A&#39;,
+          text: &#39;接下改造测试任务，把新技术落地到县域电网&#39;,
+          resultText: () =&gt; &#39;改造顺利投运，故障隔离时间大幅缩短，你成了单位里公认的技术顶梁柱。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;县域配网高级技术骨干&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 9,200元（游戏模拟）&#39;;
+            addLog(s, &#39;工作突破&#39;, &#39;主导县域配网自动化改造&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_COUNTY_W5&#39;
+        }
+      ]
+    },
+
+    R1_COUNTY_W5: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W5 台风夜抢修与大考&#39;,
+      sceneType: &#39;default&#39;,
+      text: (s) =&gt; isFemale(s)
+        ? &#39;强台风过境，多条10kV线路跳闸。指挥室里临时调配抢修督导员，有人提出让女同志留守后方记录台账即可。但你最熟悉这片线路的接线图。&#39;
+        : &#39;强台风过境，多条10kV线路跳闸。你被派往抢修一线协调保电车辆与分段送电，连续三十小时守在现场。&#39;,
+      choices: [
+        {
+          id: &#39;R1C_W5_A&#39;,
+          text: &#39;主动凭熟悉现场的优势承担一线技术协调&#39;,
+          resultText: () =&gt; &#39;你快速定位了两处隐蔽故障点，天亮前恢复了全县主干供电。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;重大事件&#39;, &#39;台风保电一线抢修协调&#39;); },
+          nextNode: () =&gt; &#39;R1_COUNTY_W6&#39;
+        }
+      ]
+    },
+
+    R1_COUNTY_W6: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W6 县域生涯的稳定期&#39;,
+      sceneType: &#39;promotion&#39;,
+      text: () =&gt; &#39;工作满七年，你在县城安了家。省公司抽调你去外市挂职半年，还是留在当地带徒弟？&#39;,
+      choices: [
+        {
+          id: &#39;R1C_W6_E10&#39;,
+          text: &#39;留在当地，继续做县域电网的技术骨干&#39;,
+          resultText: () =&gt; &#39;你婉拒了长期外调，留在这座熟悉的小城，成为片区供电可靠性最可靠的守护者。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E10&#39;, title: &#39;当地的技术骨干&#39;, summary: &#39;留在县域电网深耕，把复杂的运行规程变成当地万家灯火的日常保障。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R1_COUNTY_W4_COMP: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W4 城区岗位竞聘结果&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; {
+        const win = s.hasFieldDelivery &amp;&amp; (s.uniFocus === &#39;power&#39; || s.degree === &#39;硕士&#39; || s.gaokaoScore &gt;= 625);
+        return win
+          ? &#39;竞聘结果公示：凭借扎实的现场运行经验与笔试表现，你成功通过竞聘，即将调入城区专业技术部门！&#39;
+          : &#39;竞聘结果公示：城区岗位竞争非常激烈，你的笔试排名差了两位，本轮未能通过竞聘。&#39;;
+      },
+      choices: (s) =&gt; {
+        const win = s.hasFieldDelivery &amp;&amp; (s.uniFocus === &#39;power&#39; || s.degree === &#39;硕士&#39; || s.gaokaoScore &gt;= 625);
+        if (win) {
+          return [{
+            id: &#39;R1CC_WIN&#39;,
+            text: &#39;前往城区技术支持部门报到&#39;,
+            resultText: () =&gt; &#39;你告别了县域倒班，调入市公司技术支持中心，工作重心转向专业分析与电网规划。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;城区电网技术专责&#39;;
+              st.location = &#39;地级市城区&#39;;
+              st.contract = &#39;正式劳动合同｜基本月薪 9,800元（游戏模拟）&#39;;
+              addLog(st, &#39;竞聘成功&#39;, &#39;调入城区技术部门&#39;);
+            },
+            nextNode: () =&gt; &#39;R1_TECH_W5&#39;
+          }];
+        }
+        return [
+          {
+            id: &#39;R1CC_STAY&#39;,
+            text: &#39;留在县域继续积累，下次再看机会&#39;,
+            resultText: () =&gt; &#39;你平静接受了结果，回到县域岗位继续深耕现场技术。&#39;,
+            effect: (st) =&gt; { addLog(st, &#39;竞聘未过&#39;, &#39;留在县域继续发展&#39;); },
+            nextNode: () =&gt; &#39;R1_COUNTY_W4&#39;
+          },
+          {
+            id: &#39;R1CC_LEAVE&#39;,
+            text: &#39;不想再等下一轮，离职转向设备企业&#39;,
+            resultText: () =&gt; &#39;你决定不再等待内部调动，带着电网运维经验跳槽到电气设备私企。&#39;,
+            effect: (st) =&gt; {
+              st.currentRoute = &#39;R4&#39;;
+              st.company = &#39;远景智控电气有限公司&#39;;
+              st.location = &#39;杭州&#39;;
+              addLog(st, &#39;职业转线&#39;, &#39;竞聘未过后转入设备企业 → R4&#39;);
+            },
+            nextNode: () =&gt; &#39;R4_W1&#39;
+          }
+        ];
+      }
+    },
+
+    // R1 偏远站点分支
+    R1_REMOTE_W2: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W2 偏远站点的独立值守&#39;,
+      sceneType: &#39;badge&#39;,
+      text: () =&gt; &#39;站点离最近的小镇也有四十多分钟车程。每周轮休才能下山一次，但这里的每一台主变和开关柜都由你们几个人直接负责。&#39;,
+      choices: [
+        {
+          id: &#39;R1R_W2_A&#39;,
+          text: &#39;踏实摸清站点全套设备图纸与缺陷历史&#39;,
+          resultText: () =&gt; &#39;半年下来，站点里任何一点异常声响你都能立刻判断出位置。&#39;,
+          effect: (s) =&gt; {
+            s.hasFieldDelivery = true;
+            addLog(s, &#39;工作积累&#39;, &#39;掌握偏远站点全套运维&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_REMOTE_W3&#39;
+        }
+      ]
+    },
+
+    R1_REMOTE_W3: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W3 站点期满后的选择&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;在偏远站点待满两年后，老站长准备退休。同时，公司也允许你提交调回城区的轮岗申请。&#39;,
+      choices: [
+        {
+          id: &#39;R1R_W3_STAY&#39;,
+          text: &#39;长期留下并承担更多站点管理责任&#39;,
+          resultText: () =&gt; &#39;你选择留下来接过老站长的班，开始负责站点日常安全与新员工带教。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;偏远变电站副站长&#39;;
+            addLog(s, &#39;岗位晋升&#39;, &#39;留站承担管理责任&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_REMOTE_W4&#39;
+        },
+        {
+          id: &#39;R1R_W3_ADJ&#39;,
+          text: &#39;提交调整申请，争取调回城区&#39;,
+          resultText: () =&gt; &#39;你递交了岗位调整申请。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;申请调整&#39;, &#39;申请从偏远站点调回城区&#39;); },
+          nextNode: () =&gt; &#39;R1_REMOTE_W4_ADJ&#39;
+        }
+      ]
+    },
+
+    R1_REMOTE_W4: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W4 站点智能化升级&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;偏远站点迎来无人值守与智能巡检机器人改造，你负责验收全站监控信号与远方遥控功能。&#39;,
+      choices: [
+        {
+          id: &#39;R1R_W4_A&#39;,
+          text: &#39;严把信号核对关，确保无人化改造零误动&#39;,
+          resultText: () =&gt; &#39;改造圆满完成，你的严谨得到了省公司验收组的点名表扬。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;工作成果&#39;, &#39;主导站点智能化改造验收&#39;); },
+          nextNode: () =&gt; &#39;R1_REMOTE_W5&#39;
+        }
+      ]
+    },
+
+    R1_REMOTE_W5: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W5 暴雪封山下的保电坚守&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;一场罕见寒潮导致山区道路结冰，外援车辆暂时上不来。作为站点负责人，你带着两名年轻值班员连续值守四天。&#39;,
+      choices: [
+        {
+          id: &#39;R1R_W5_A&#39;,
+          text: &#39;科学安排轮休与设备融冰监测，稳住全站运行&#39;,
+          resultText: () =&gt; &#39;你们顺利扛过了最冷的几天，周边三个乡镇的供电没有中断一分钟。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;重大事件&#39;, &#39;寒潮保电坚守站点&#39;); },
+          nextNode: () =&gt; &#39;R1_REMOTE_W6&#39;
+        }
+      ]
+    },
+
+    R1_REMOTE_W6: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W6 站长任命与最终决定&#39;,
+      sceneType: &#39;promotion&#39;,
+      text: () =&gt; &#39;公司正式任命你为片区中心站站长，管辖周边三座站点。你决定：&#39;,
+      choices: [
+        {
+          id: &#39;R1R_W6_E11&#39;,
+          text: &#39;接下任命，做这片站点最可靠的负责人&#39;,
+          resultText: () =&gt; &#39;你把青春和责任留在了山海之间的变电站里。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;中心变电站站长&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 10,500元（游戏模拟）&#39;;
+            s.ending = { id: &#39;E11&#39;, title: &#39;站点里的负责人&#39;, summary: &#39;从偏远站点的新人成长为片区中心站长，用专业守住每一座变电站的安全运行。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R1_REMOTE_W4_ADJ: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W4 调整申请结果&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; s.gaokaoScore &gt;= 625
+        ? &#39;人事部门综合考虑你的服务年限和考核成绩，批准你调入市公司运检技术支持中心！&#39;
+        : &#39;由于偏远站点暂时缺人，本轮调整名额有限，你的调动申请被顺延至下一批次。&#39;,
+      choices: (s) =&gt; {
+        if (s.gaokaoScore &gt;= 625) {
+          return [{
+            id: &#39;R1RA_OK&#39;,
+            text: &#39;调入城区技术支持岗位&#39;,
+            resultText: () =&gt; &#39;你终于回到了市区，开始了规律的研发与技术支持工作。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;运检技术支持专责&#39;;
+              st.location = &#39;地级市城区&#39;;
+              st.contract = &#39;正式劳动合同｜基本月薪 9,600元（游戏模拟）&#39;;
+              addLog(st, &#39;调整成功&#39;, &#39;从站点调回城区&#39;);
+            },
+            nextNode: () =&gt; &#39;R1_TECH_W5&#39;
+          }];
+        }
+        return [
+          {
+            id: &#39;R1RA_WAIT&#39;,
+            text: &#39;继续在站点等待下一轮调整，先担起站点责任&#39;,
+            resultText: () =&gt; &#39;你决定既来之则安之，先把眼前的站点管理好。&#39;,
+            effect: (st) =&gt; { addLog(st, &#39;继续等待&#39;, &#39;留站承担更多职责&#39;); },
+            nextNode: () =&gt; &#39;R1_REMOTE_W4&#39;
+          },
+          {
+            id: &#39;R1RA_LEAVE&#39;,
+            text: &#39;不愿无限期等待，辞职转向私企工程或研发&#39;,
+            resultText: () =&gt; &#39;你办理了离职手续，带着一线变电经验进入市场化企业。&#39;,
+            effect: (st) =&gt; {
+              st.currentRoute = &#39;R4&#39;;
+              st.company = &#39;远景智控电气有限公司&#39;;
+              st.location = &#39;杭州&#39;;
+              addLog(st, &#39;职业转线&#39;, &#39;离开站点转向私企 → R4&#39;);
+            },
+            nextNode: () =&gt; &#39;R4_W1&#39;
+          }
+        ];
+      }
+    },
+
+    // R1 技术支持与研究分支
+    R1_TECH_W2: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W2 新能源并网仿真分析&#39;,
+      sceneType: &#39;badge&#39;,
+      text: () =&gt; &#39;你在技术支持部门接到的第一个大项目，是评估大规模光伏和风电接入对区域电网继电保护定值的影响。&#39;,
+      choices: [
+        {
+          id: &#39;R1T_W2_A&#39;,
+          text: &#39;搭建全网电磁暂态仿真模型，找出保护误动风险&#39;,
+          resultText: () =&gt; &#39;你的仿真报告指出了两处潜在误动隐患，得到了总工的高度认可。&#39;,
+          effect: (s) =&gt; {
+            s.hasRdExp = true;
+            addLog(s, &#39;技术成果&#39;, &#39;完成新能源并网保护仿真&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_TECH_W3&#39;
+        }
+      ]
+    },
+
+    R1_TECH_W3: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W3 专业深耕还是转管理岗？&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;工作几年后，部门里出现两条发展路径：一条是专注高精尖技术攻关的专家序列，另一条是竞聘综合协调与团队管理岗位。&#39;,
+      choices: [
+        {
+          id: &#39;R1T_W3_DEEP&#39;,
+          text: &#39;深入技术，申请主持省级重点科研攻关课题&#39;,
+          resultText: () =&gt; &#39;你把精力全部放在硬核技术攻关上，逐渐成为部门里的权威专家。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;发展选择&#39;, &#39;坚持深耕专业技术&#39;); },
+          nextNode: () =&gt; &#39;R1_TECH_W4_DEEP&#39;
+        },
+        {
+          id: &#39;R1T_W3_MGT&#39;,
+          text: &#39;竞争部门管理岗位（副主任/班组负责人）&#39;,
+          resultText: () =&gt; &#39;你提交了管理岗位竞聘材料，准备走向团队统筹。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;发展选择&#39;, &#39;参加管理岗位竞聘&#39;); },
+          nextNode: () =&gt; &#39;R1_TECH_W4_MGT&#39;
+        }
+      ]
+    },
+
+    R1_TECH_W4_DEEP: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W4 关键技术标准编写&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;你受邀参与起草省内新一代智能变电站测试规程，需要连续数月与一线厂家和专家反复推敲条款。&#39;,
+      choices: [
+        {
+          id: &#39;R1T_W4D_A&#39;,
+          text: &#39;逐条核对试验数据，完成高质量技术标准草案&#39;,
+          resultText: () =&gt; &#39;标准顺利发布，你在省内电力继保圈里有了响亮的名字。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;高级继保技术专家&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 12,500元（游戏模拟）&#39;;
+            addLog(s, &#39;专业突破&#39;, &#39;参与起草行业技术标准&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_TECH_W5&#39;
+        }
+      ]
+    },
+
+    R1_TECH_W4_MGT: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W4 管理岗竞聘与晋升评审&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; {
+        if (isFemale(s) &amp;&amp; !s.gd2Resolved) {
+          return &#39;【职场事件】在竞聘部门副主任时，你完成了最核心的项目交付，但指定主管周主管却在内部推荐时把名额优先倾向了资历相近的男同事，理由是“管理岗经常要陪酒和出差协调”。&#39;;
+        }
+        return &#39;经过述职答辩与民主测评，你顺利通过了管理岗位竞聘！&#39;;
+      },
+      choices: (s) =&gt; {
+        if (isFemale(s) &amp;&amp; !s.gd2Resolved) {
+          return [
+            {
+              id: &#39;GD2_A&#39;,
+              text: &#39;用完整项目署名记录和交付报告向评审委员会申请复核&#39;,
+              resultText: () =&gt; s.hasRdExp || s.hasFieldDelivery
+                ? &#39;由于你保留了清晰的署名与项目交付记录，评审委员会重新核实了贡献，恢复了你的公平竞聘资格并最终录用！&#39;
+                : &#39;你申请了复核，虽然补充了部分工作说明，但本轮委员会仍维持原推荐名单。你决定转到其他支持你的团队。&#39;,
+              effect: (st) =&gt; {
+                st.gd2Resolved = true;
+                if (st.hasRdExp || st.hasFieldDelivery) {
+                  st.role = &#39;技术支持中心副主任&#39;;
+                  st.contract = &#39;正式劳动合同｜基本月薪 12,800元（游戏模拟）&#39;;
+                  addLog(st, &#39;争取复核&#39;, &#39;凭项目记录复核成功，获管理岗位&#39;);
+                } else {
+                  st.role = &#39;新团队技术骨干&#39;;
+                  addLog(st, &#39;复核受挫&#39;, &#39;复核未改判，转入新团队&#39;);
+                }
+              },
+              nextNode: () =&gt; (s.hasRdExp || s.hasFieldDelivery) ? &#39;R1_TECH_W6_MGT&#39; : &#39;R1_TECH_W5&#39;
+            },
+            {
+              id: &#39;GD2_B&#39;,
+              text: &#39;不与该主管纠缠，申请调转到认可你贡献的另一技术团队&#39;,
+              resultText: () =&gt; &#39;新团队的负责人很看重你的专业能力，给了你独立带课题组的机会。&#39;,
+              effect: (st) =&gt; {
+                st.gd2Resolved = true;
+                st.role = &#39;新课题组技术负责人&#39;;
+                addLog(st, &#39;内部转岗&#39;, &#39;转入新团队获得技术认可&#39;);
+              },
+              nextNode: () =&gt; &#39;R1_TECH_W5&#39;
+            },
+            {
+              id: &#39;GD2_C&#39;,
+              text: &#39;带着自己主导的技术成果，跳槽到外部企业担任研发主管&#39;,
+              resultText: () =&gt; &#39;外部企业直接看重你的项目履历，给了你研发团队负责人的offer。&#39;,
+              effect: (st) =&gt; {
+                st.gd2Resolved = true;
+                st.currentRoute = &#39;R4&#39;;
+                st.company = &#39;远景智控电气有限公司&#39;;
+                st.location = &#39;杭州&#39;;
+                addLog(st, &#39;带作品跳槽&#39;, &#39;离开原单位，外部晋升 → R4&#39;);
+              },
+              nextNode: () =&gt; &#39;R4_W4_LEAD&#39;
+            },
+            {
+              id: &#39;GD2_D&#39;,
+              text: &#39;暂时留下积累更多硬核成绩，保留下一轮竞争资格&#39;,
+              resultText: () =&gt; &#39;你没有放弃专业赛道，继续用实打实的项目成果说话。&#39;,
+              effect: (st) =&gt; {
+                st.gd2Resolved = true;
+                addLog(st, &#39;职场应对&#39;, &#39;暂时留下，继续深耕技术&#39;);
+              },
+              nextNode: () =&gt; &#39;R1_TECH_W5&#39;
+            }
+          ];
+        }
+        return [{
+          id: &#39;R1TM_OK&#39;,
+          text: &#39;正式就任部门管理岗位&#39;,
+          resultText: () =&gt; &#39;你开始统筹整个技术支持团队的项目排期与人员培养。&#39;,
+          effect: (st) =&gt; {
+            st.role = &#39;技术支持中心副主任&#39;;
+            st.contract = &#39;正式劳动合同｜基本月薪 12,800元（游戏模拟）&#39;;
+            addLog(st, &#39;岗位晋升&#39;, &#39;就任技术支持部门管理岗&#39;);
+          },
+          nextNode: () =&gt; &#39;R1_TECH_W6_MGT&#39;
+        }];
+      }
+    },
+
+    R1_TECH_W5: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W5 大型电网故障复盘攻关&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;区域电网发生一次罕见的宽频振荡事件，你受命牵头技术复盘，在一周内找出了控制参数耦合根源。&#39;,
+      choices: [
+        {
+          id: &#39;R1T_W5_E12&#39;,
+          text: &#39;继续走专业技术专家路线，把专业做深做透&#39;,
+          resultText: () =&gt; &#39;你婉拒了行政事务，全心投入电力系统稳定分析与继保技术。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E12&#39;, title: &#39;把专业做深&#39;, summary: &#39;在电网技术支持与研究领域持续深耕，成为解决疑难故障的定海神针。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R1_TECH_W6_MGT: {
+      stage: &#39;职场·R1电网国企&#39;,
+      title: &#39;R1-W6 带领团队向前走&#39;,
+      sceneType: &#39;promotion&#39;,
+      text: () =&gt; &#39;你带领十几个人的技术团队顺利完成了年度全部电网安全校核与科研交付任务，团队里好几名年轻工程师都成长起来了。&#39;,
+      choices: [
+        {
+          id: &#39;R1T_W6_E13&#39;,
+          text: &#39;继续以团队负责人身份规划下一阶段攻关&#39;,
+          resultText: () =&gt; &#39;你学会了在技术严谨与团队协作之间找到平衡。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E13&#39;, title: &#39;带着团队往前走&#39;, summary: &#39;从一线技术员成长为电网技术团队管理者，带领团队完成多项重点工程保障。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    // ==================== R2 铁路运营与供电线 (W1-W6) ====================
+    R2_W1: {
+      stage: &#39;职场·R2铁路供电&#39;,
+      title: &#39;R2-W1 铁路供电段入职分配&#39;,
+      sceneType: &#39;offer&#39;,
+      text: (s) =&gt; `你正式入职${s.company}。铁路供电工作直接关系到列车牵引供电安全，大部分作业必须在夜间“天窗点”完成。`,
+      choices: [
+        {
+          id: &#39;R2W1_LINE&#39;,
+          text: &#39;进入沿线接触网/变电检修工区，参与夜间天窗轮班&#39;,
+          resultText: () =&gt; &#39;你领到了安全帽、绝缘靴和工牌，被分配到沿线检修工区。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;铁路供电检修工区技术员&#39;;
+            s.location = &#39;铁路沿线工区&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 7,600元含夜班津贴（游戏模拟）&#39;;
+            addLog(s, &#39;入职岗位&#39;, &#39;铁路沿线供电检修工区&#39;);
+          },
+          nextNode: () =&gt; &#39;R2_W2&#39;
+        }
+      ]
+    },
+
+    R2_W2: {
+      stage: &#39;职场·R2铁路供电&#39;,
+      title: &#39;R2-W2 凌晨一点的“天窗”检修窗口&#39;,
+      sceneType: &#39;badge&#39;,
+      text: () =&gt; &#39;凌晨0点30分，最后一趟高铁通过，供电部门拿到90分钟“天窗”时间。你和工友们要在接触网停电验电接地后，迅速完成绝缘子清扫与参数复测，天亮前必须恢复送电。&#39;,
+      choices: [
+        {
+          id: &#39;R2W2_A&#39;,
+          text: &#39;严格执行停电验电流程，高质量完成首次天窗检修&#39;,
+          resultText: () =&gt; &#39;你们在规定时间前十分钟完成全部检修并撤离线路，列车准点恢复通车。&#39;,
+          effect: (s) =&gt; {
+            s.hasFieldDelivery = true;
+            addLog(s, &#39;一线经历&#39;, &#39;完成夜间天窗接触网检修&#39;);
+          },
+          nextNode: () =&gt; &#39;R2_W3&#39;
+        }
+      ]
+    },
+
+    R2_W3: {
+      stage: &#39;职场·R2铁路供电&#39;,
+      title: &#39;R2-W3 沿线作息与职业取舍&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;连续两年的夜间天窗轮班和沿线小站驻守，让生活节奏和普通上班族完全错开。此时段里出现了几个不同的机会：&#39;,
+      choices: [
+        {
+          id: &#39;R2W3_STAY&#39;,
+          text: &#39;适应一线节奏，继续守好沿线检修并准备工长竞聘&#39;,
+          resultText: () =&gt; &#39;你习惯了深夜巡线的安静与责任感，决定继续在一线扎根。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;职业选择&#39;, &#39;继续留守铁路一线检修&#39;); },
+          nextNode: () =&gt; &#39;R2_W4_LINE&#39;
+        },
+        {
+          id: &#39;R2W3_TECH&#39;,
+          text: &#39;争取段机关技术管理岗位（供电技术科）&#39;,
+          resultText: () =&gt; &#39;你报名参加了段技术科的公开选拔，希望能从纯现场转向技术管理。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;岗位竞聘&#39;, &#39;争取铁路技术管理岗位&#39;); },
+          nextNode: () =&gt; &#39;R2_W4_TECH&#39;
+        },
+        {
+          id: &#39;R2W3_METRO&#39;,
+          text: &#39;无法适应偏远沿线，应聘大城市的城市轨道交通（地铁）供电岗位&#39;,
+          resultText: () =&gt; &#39;你带着铁路供电运维经验投递了城市轨道交通运营公司，对方非常看重你的高压牵引供电背景，顺利通过录用！&#39;,
+          effect: (s) =&gt; {
+            s.company = &#39;某市轨道交通运营有限公司（模拟）&#39;;
+            s.role = &#39;地铁供电检修工程师&#39;;
+            s.location = &#39;杭州/省会城市&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 8,800元（游戏模拟）&#39;;
+            addLog(s, &#39;同业转岗&#39;, &#39;转入城市轨道交通供电&#39;);
+          },
+          nextNode: () =&gt; &#39;R2_METRO_W5&#39;
+        },
+        {
+          id: &#39;R2W3_R4&#39;,
+          text: &#39;离开铁路系统，转投制造企业设备维护岗位&#39;,
+          resultText: () =&gt; &#39;你决定彻底告别夜间天窗，去制造企业做常白班设备电气维护。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;恒达机电科技有限公司&#39;;
+            s.location = &#39;宁波&#39;;
+            addLog(s, &#39;职业转线&#39;, &#39;离开铁路转入制造企业 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+        }
+      ]
+    },
+
+    R2_W4_LINE: {
+      stage: &#39;职场·R2铁路供电&#39;,
+      title: &#39;R2-W4 检修工长竞聘&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;工区老工长调任，段里组织一线检修班组负责人竞聘。&#39;,
+      choices: [
+        {
+          id: &#39;R2WL_KEEP&#39;,
+          text: &#39;专注于一线实操，不参与行政带班，继续做核心检修技术员&#39;,
+          resultText: () =&gt; &#39;你选择把全部心思放在隐患排查和技能比武上，成为工区最稳的一线技术手。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;一线定位&#39;, &#39;专注一线核心检修&#39;); },
+          nextNode: () =&gt; &#39;R2_W5_LINE&#39;
+        },
+        {
+          id: &#39;R2WL_LEAD&#39;,
+          text: &#39;竞聘检修班组负责人（工长）&#39;,
+          condition: (s) =&gt; s.hasFieldDelivery,
+          lockReason: () =&gt; &#39;需要扎实的现场检修交付经历&#39;,
+          resultText: () =&gt; &#39;你凭借零违章记录和过硬的应急排故能力，成功当选检修班组负责人！&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;供电检修工区工长&#39;;
+            s.contract = &#39;正式劳动合同｜基本月薪 9,000元（游戏模拟）&#39;;
+            addLog(s, &#39;岗位晋升&#39;, &#39;当选供电检修工长&#39;);
+          },
+          nextNode: () =&gt; &#39;R2_W5_LEAD&#39;
+        }
+      ]
+    },
+
+    R2_W5_LINE: {
+      stage: &#39;职场·R2铁路供电&#39;,
+      title: &#39;R2-W5 春运供电安全大检查&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;春运客流高峰期间，你提前在巡视中发现一处接触网线夹轻微过热隐患，利用天窗果断更换，避免了一起晚点事故。&#39;,
+      choices: [
+        {
+          id: &#39;R2W5L_E20&#39;,
+          text: &#39;继续守着这段铁路，护航每一趟列车&#39;,
+          resultText: () =&gt; &#39;清晨看着第一趟动车组平稳驶过自己检修的区间，你觉得一切辛苦都值得。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E20&#39;, title: &#39;守着一段铁路&#39;, summary: &#39;扎根铁路供电一线，在无数个深夜天窗里守住钢铁动脉的供电安全。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R2_W5_LEAD: {
+      stage: &#39;职场·R2铁路供电&#39;,
+      title: &#39;R2-W5 带领班组应对汛期防洪抢修&#39;,
+      sceneType: &#39;promotion&#39;,
+      text: () =&gt; &#39;连续暴雨导致沿线一处变电所周边积水，你迅速组织班组沙袋封堵并完成备用电源切换，全班组人员安全无恙。&#39;,
+      choices: [
+        {
+          id: &#39;R2W5LD_E21&#39;,
+          text: &#39;继续以检修班组负责人身份带好队伍&#39;,
+          resultText: () =&gt; &#39;你带出了一支纪律严明、技术过硬的供电检修班组。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E21&#39;, title: &#39;检修班组负责人&#39;, summary: &#39;从一线检修员成长为供电检修班组负责人，把安全规程和手艺传给新一代铁路人。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R2_W4_TECH: {
+      stage: &#39;职场·R2铁路供电&#39;,
+      title: &#39;R2-W4 技术管理岗选拔结果&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; (s.uniFocus === &#39;power&#39; || s.uniFocus === &#39;control&#39; || s.gaokaoScore &gt;= 618)
+        ? &#39;段技术科选拔结果公布：你顺利通过专业笔试与答辩，调入供电技术科负责全段技术管理与作业指导书编制！&#39;
+        : &#39;段技术科本轮只录取一名，你以微弱差距落选。&#39;,
+      choices: (s) =&gt; {
+        const win = s.uniFocus === &#39;power&#39; || s.uniFocus === &#39;control&#39; || s.gaokaoScore &gt;= 618;
+        if (win) {
+          return [{
+            id: &#39;R2WT_OK&#39;,
+            text: &#39;前往供电技术科履职&#39;,
+            resultText: () =&gt; &#39;你结束了长期夜间沿线值守，开始统筹全段供电设备的检修标准与技改方案。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;供电技术科专责工程师&#39;;
+              st.location = &#39;铁路段部所在地城市&#39;;
+              st.contract = &#39;正式劳动合同｜基本月薪 9,400元（游戏模拟）&#39;;
+              addLog(st, &#39;岗位晋升&#39;, &#39;进入段供电技术科&#39;);
+            },
+            nextNode: () =&gt; &#39;R2_W5_TECH&#39;
+          }];
+        }
+        return [
+          {
+            id: &#39;R2WT_STAY&#39;,
+            text: &#39;留下一线继续积累，守好当前工区&#39;,
+            resultText: () =&gt; &#39;你回到一线工区继续磨炼实操本领。&#39;,
+            effect: (st) =&gt; { addLog(st, &#39;留下一线&#39;, &#39;未进机关，继续一线检修&#39;); },
+            nextNode: () =&gt; &#39;R2_W5_LINE&#39;
+          },
+          {
+            id: &#39;R2WT_PRIV&#39;,
+            text: &#39;应聘其他电气制造企业&#39;,
+            resultText: () =&gt; &#39;你决定换个环境，投递了制造企业设备工程师岗位。&#39;,
+            effect: (st) =&gt; {
+              st.currentRoute = &#39;R4&#39;;
+              st.company = &#39;恒达机电科技有限公司&#39;;
+              st.location = &#39;宁波&#39;;
+              addLog(st, &#39;职业转线&#39;, &#39;转投制造企业 → R4&#39;);
+            },
+            nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+          }
+        ];
+      }
+    },
+
+    R2_W5_TECH: {
+      stage: &#39;职场·R2铁路供电&#39;,
+      title: &#39;R2-W5 牵引变电所数字化改造统筹&#39;,
+      sceneType: &#39;promotion&#39;,
+      text: () =&gt; &#39;你在技术科牵头推进全段牵引变电所视频监控与绝缘在线监测升级，把过去一线踩过的坑全部写进了新版检修作业指导书。&#39;,
+      choices: [
+        {
+          id: &#39;R2W5T_E22&#39;,
+          text: &#39;稳步扎根铁路供电技术管理岗位&#39;,
+          resultText: () =&gt; &#39;从风吹日晒的线路一路走来，你的经验正在保护整条线路的供电安全。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E22&#39;, title: &#39;从线路走向技术管理&#39;, summary: &#39;凭借一线检修积累成功转型为铁路供电技术管理骨干，推动辖区设备运维升级。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R2_METRO_W5: {
+      stage: &#39;职场·R2城市轨道交通&#39;,
+      title: &#39;R2-W5 新建地铁线路冷滑热滑联调&#39;,
+      sceneType: &#39;badge&#39;,
+      text: () =&gt; &#39;虽然离开了国铁沿线，但城市地铁同样有夜间停运检修窗口。你负责一条新开通地铁线的牵引供电系统联调，工作地点稳定在省会城市。&#39;,
+      choices: [
+        {
+          id: &#39;R2M_E23&#39;,
+          text: &#39;留在城市轨道交通供电系统稳定发展&#39;,
+          resultText: () =&gt; &#39;下班就能坐着自己参与保电的地铁回家，换一座城市的轨道，生活与专业找到了新的平衡。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E23&#39;, title: &#39;换一座城市的轨道&#39;, summary: &#39;从国铁沿线成功转入城市轨道交通供电系统，在大城市安家并延续电气专业生涯。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    // ==================== R3 工程施工与设备调试线 (W1-W6) ====================
+    R3_W1: {
+      stage: &#39;职场·R3工程施工&#39;,
+      title: &#39;R3-W1 工程施工与设备调试入职&#39;,
+      sceneType: &#39;offer&#39;,
+      text: (s) =&gt; `你入职了${s.company}。公司主要承接变电站、新能源升压站和铁路施工项目的电气安装与调试。入职后项目部有两个方向需要人手：`,
+      choices: [
+        {
+          id: &#39;R3W1_TRAVEL&#39;,
+          text: &#39;接受跨省驻场项目（跟随施工项目长期移动）&#39;,
+          resultText: () =&gt; &#39;你收拾好行李箱，准备随项目部前往外省新能源升压站驻场。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;电气调试工程师（跨省驻场）&#39;;
+            s.location = &#39;跨省项目现场（驻场中）&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 8,000元 + 驻场补助 2,500元（游戏模拟）&#39;;
+            addLog(s, &#39;工程选择&#39;, &#39;接受跨省驻场施工调试&#39;);
+          },
+          nextNode: () =&gt; &#39;R3_TRAVEL_W2&#39;
+        },
+        {
+          id: &#39;R3W1_LOCAL&#39;,
+          text: &#39;选择本省/本地工业园区配电工程项目&#39;,
+          resultText: () =&gt; &#39;你希望生活地点相对固定，申请加入了省内本地施工调试项目组。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;本地电气工程调试工程师&#39;;
+            s.location = &#39;浙江本地城市&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 7,500元（游戏模拟）&#39;;
+            addLog(s, &#39;工程选择&#39;, &#39;选择本地工程项目&#39;);
+          },
+          nextNode: () =&gt; &#39;R3_LOCAL_W2&#39;
+        }
+      ]
+    },
+
+    R3_TRAVEL_W2: {
+      stage: &#39;职场·R3工程施工&#39;,
+      title: &#39;R3-W2 戈壁风电升压站带电调试&#39;,
+      sceneType: &#39;badge&#39;,
+      text: (s) =&gt; {
+        if (isFemale(s) &amp;&amp; !s.gd3Resolved) {
+          return &#39;【职场事件】来到“设备交付二组”的第一个月，项目经理却长期只安排你整理考勤、接待业主检查和记录会议纪要，现场核心的继保传动和高压试验从不让你上手。&#39;;
+        }
+        if (s.character === &#39;P2&#39;) {
+          return &#39;【陈屿专属】项目刚进场不久，你主动申请提前跟随老调试员驻扎条件最艰苦的开关站现场，比同批新人更早摸到了全套调试仪器（为此你暂时放弃了原定留在省会城市的租房安排，工资保持不变）。&#39;;
+        }
+        return &#39;外省升压站工期紧，你顶着风沙完成了一二次接线核对和全部开关柜传动试验，积累了扎实的现场交付经验。&#39;;
+      },
+      choices: (s) =&gt; {
+        if (isFemale(s) &amp;&amp; !s.gd3Resolved) {
+          return [
+            {
+              id: &#39;GD3_A&#39;,
+              text: &#39;明确向项目经理申请核心调试技术任务&#39;,
+              resultText: () =&gt; &#39;你拿出了自己的专业证书和调试方案，促成了一次正式的项目分工讨论，拿到了二次回路调试任务。&#39;,
+              effect: (st) =&gt; {
+                st.gd3Resolved = true;
+                st.hasFieldDelivery = true;
+                addLog(st, &#39;争取技术岗&#39;, &#39;在分工讨论中获得现场调试任务&#39;);
+              },
+              nextNode: () =&gt; &#39;R3_TRAVEL_W3&#39;
+            },
+            {
+              id: &#39;GD3_B&#39;,
+              text: &#39;主动选择项目协调与商务交付方向（作为自己的职业选择）&#39;,
+              resultText: () =&gt; &#39;你评估后发现自己更擅长进度统筹和业主沟通，主动申请转入工程项目管理路线。&#39;,
+              effect: (st) =&gt; {
+                st.gd3Resolved = true;
+                st.hasClientExp = true;
+                st.role = &#39;工程项目协调主管&#39;;
+                addLog(st, &#39;自主转型&#39;, &#39;主动选择项目管理协调路线&#39;);
+              },
+              nextNode: () =&gt; &#39;R3_TRAVEL_W3&#39;
+            },
+            {
+              id: &#39;GD3_C&#39;,
+              text: &#39;联系公司技术导师，申请调入其他核心调试项目组&#39;,
+              resultText: () =&gt; &#39;技术导师把你调去了另一个急需调试人手的高压试验组，你终于真正上手了核心设备调试。&#39;,
+              effect: (st) =&gt; {
+                st.gd3Resolved = true;
+                st.hasFieldDelivery = true;
+                addLog(st, &#39;寻找导师&#39;, &#39;调入新项目组获得核心任务&#39;);
+              },
+              nextNode: () =&gt; &#39;R3_TRAVEL_W3&#39;
+            },
+            {
+              id: &#39;GD3_D&#39;,
+              text: &#39;离开当前团队，重新应聘其他公司的技术岗位&#39;,
+              resultText: () =&gt; &#39;你果断辞职，重新应聘了一家尊重专业分工的设备企业技术岗。&#39;,
+              effect: (st) =&gt; {
+                st.gd3Resolved = true;
+                st.currentRoute = &#39;R4&#39;;
+                st.company = &#39;远景智控电气有限公司&#39;;
+                st.location = &#39;苏州&#39;;
+                addLog(st, &#39;果断离开&#39;, &#39;离开歧视环境，重聘技术岗 → R4&#39;);
+              },
+              nextNode: () =&gt; &#39;R4_W1&#39;
+            }
+          ];
+        }
+        return [{
+          id: &#39;R3T_W2_A&#39;,
+          text: &#39;完成首次跨省项目交付并签署验收单&#39;,
+          resultText: () =&gt; &#39;站内主变一次性冲击受电成功，你拿到了完整的现场交付履历。&#39;,
+          effect: (st) =&gt; {
+            st.hasFieldDelivery = true;
+            st.hasClientExp = true;
+            addLog(st, &#39;项目交付&#39;, &#39;完成跨省升压站带电交付&#39;);
+          },
+          nextNode: () =&gt; &#39;R3_TRAVEL_W3&#39;
+        }];
+      }
+    },
+
+    R3_TRAVEL_W3: {
+      stage: &#39;职场·R3工程施工&#39;,
+      title: &#39;R3-W3 下一个项目去向&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;工程竣工，行李箱又要重新打包。此时公司和合作方同时传来了不同的机会：&#39;,
+      choices: [
+        {
+          id: &#39;R3T_W3_NEXT&#39;,
+          text: &#39;继续跨省连续交付项目，争取下次带队当项目负责人&#39;,
+          resultText: () =&gt; &#39;你接下了西南地区的新施工调试标段，开始独立带几名新人。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;现场调试项目负责人&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 10,000元 + 驻场补助 3,000元（游戏模拟）&#39;;
+            addLog(s, &#39;连续驻场&#39;, &#39;接手新省项目并带队&#39;);
+          },
+          nextNode: () =&gt; &#39;R3_TRAVEL_W4&#39;
+        },
+        {
+          id: &#39;R3T_W3_OVERSEAS&#39;,
+          text: &#39;收到海外工程联调邀请，接受外派（需办理离职/调转至海外项目部）&#39;,
+          condition: (s) =&gt; s.hasFieldDelivery &amp;&amp; (s.uniFocus === &#39;intl&#39; || s.hasIntlExp || s.gaokaoScore &gt;= 618),
+          lockReason: () =&gt; &#39;需要现场交付经历及基础工程英语/学习能力条件&#39;,
+          resultText: () =&gt; &#39;你接下了海外项目邀请，办好了派驻手续，正式进入海外工程线！&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R5&#39;;
+            s.stage = &#39;职场·R5海外线&#39;;
+            s.company = &#39;海川能源工程有限公司&#39;;
+            addLog(s, &#39;转入海外&#39;, &#39;接受海外工程邀请 → R5&#39;);
+          },
+          nextNode: () =&gt; &#39;R5_W1&#39;
+        },
+        {
+          id: &#39;R3T_W3_FIXED&#39;,
+          text: &#39;不再接受长期奔波，申请转回固定城市岗位（接受合同待遇变化）&#39;,
+          resultText: () =&gt; &#39;你申请调回总部固定城市的技术支持办公室，驻场补助取消，但每天都能睡在自己的床上。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;总部工程技术支持&#39;;
+            s.location = &#39;杭州&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 8,500元（无驻场补助，游戏模拟）&#39;;
+            addLog(s, &#39;转固定岗&#39;, &#39;告别驻场奔波，回固定城市&#39;);
+          },
+          nextNode: () =&gt; &#39;R3_FIXED_W6&#39;
+        },
+        {
+          id: &#39;R3T_W3_STARTUP&#39;,
+          text: &#39;受前期合作过的设备商同事邀请，合伙创业接工程服务单&#39;,
+          condition: (s) =&gt; s.hasClientExp &amp;&amp; s.hasFieldDelivery,
+          lockReason: () =&gt; &#39;需要客户合作经历与现场交付经历&#39;,
+          resultText: () =&gt; &#39;你们几个跑过现场的工程师决定凑一笔启动资金，注册一家小型工程调试服务公司！&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R8&#39;;
+            s.stage = &#39;职场·R8创业线&#39;;
+            s.company = &#39;星火电气工程服务部（合伙）&#39;;
+            addLog(s, &#39;合伙创业&#39;, &#39;与合作方合伙创业 → R8&#39;);
+          },
+          nextNode: () =&gt; &#39;R8_W1&#39;
+        }
+      ]
+    },
+
+    R3_TRAVEL_W4: {
+      stage: &#39;职场·R3工程施工&#39;,
+      title: &#39;R3-W4 连续交付与团队带教&#39;,
+      sceneType: &#39;promotion&#39;,
+      text: () =&gt; &#39;三年里你跑遍了大半个中国，交付了七座大型电站。业主一看到你在名单上就放心。&#39;,
+      choices: [
+        {
+          id: &#39;R3T_W4_E30&#39;,
+          text: &#39;收拾好工装，奔赴下一座城市的工地&#39;,
+          resultText: () =&gt; &#39;项目结束，再去下一座城，这就是工程人的勋章与日常。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E30&#39;, title: &#39;项目结束，再去下一座城&#39;, summary: &#39;成长为独当一面的工程调试项目负责人，用一个个准点受电的项目丈量祖国山河。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R3_FIXED_W6: {
+      stage: &#39;职场·R3工程施工&#39;,
+      title: &#39;R3-W6 告别行李箱的固定生活&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;回到固定城市半年后，虽然少了一笔驻场补助，但你能准时做饭、周末约朋友打球，生活终于稳定下来。&#39;,
+      choices: [
+        {
+          id: &#39;R3F_W6_E31&#39;,
+          text: &#39;享受这份安稳的固定城市技术工作&#39;,
+          resultText: () =&gt; &#39;你把风尘仆仆的行李箱收进了柜子最上层。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E31&#39;, title: &#39;终于不用总收拾行李&#39;, summary: &#39;在积累足够现场经验后选择回归固定城市岗位，以待遇微调换回安稳的日常生活。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R3_LOCAL_W2: {
+      stage: &#39;职场·R3工程施工&#39;,
+      title: &#39;R3-W2 本地园区变配电项目交付&#39;,
+      sceneType: &#39;badge&#39;,
+      text: () =&gt; &#39;你负责本地工业园区两家新工厂的10kV配电室安装调试，白天跑现场，晚上还能回自己租的房子休息。&#39;,
+      choices: [
+        {
+          id: &#39;R3L_W2_A&#39;,
+          text: &#39;扎实做好交付，维护好本地业主与供电局验收关系&#39;,
+          resultText: () =&gt; &#39;项目一次验收通过，你积累了宝贵的本地客户口碑。&#39;,
+          effect: (s) =&gt; {
+            s.hasFieldDelivery = true;
+            s.hasClientExp = true;
+            addLog(s, &#39;本地交付&#39;, &#39;完成本地工业园区配电项目&#39;);
+          },
+          nextNode: () =&gt; &#39;R3_LOCAL_W3&#39;
+        }
+      ]
+    },
+
+    R3_LOCAL_W3: {
+      stage: &#39;职场·R3工程施工&#39;,
+      title: &#39;R3-W3 本地项目后续订单波动&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; (s.hasClientExp &amp;&amp; s.gaokaoScore &gt;= 605)
+        ? &#39;由于本地口碑良好，园区二期扩建工程继续点名由你负责，项目排期接到了明年！&#39;
+        : &#39;本地园区建设暂告一段落，公司今年在本地没有拿到新的续单，工程部面临业务收缩。&#39;,
+      choices: (s) =&gt; {
+        const hasFollowUp = s.hasClientExp &amp;&amp; s.gaokaoScore &gt;= 605;
+        if (hasFollowUp) {
+          return [
+            {
+              id: &#39;R3L_CONT&#39;,
+              text: &#39;接下本地后续项目，在这座城市扎根发展&#39;,
+              resultText: () =&gt; &#39;稳定的本地项目流让你在这座城市买房安家，成了本地小有名气的电气工程负责人。&#39;,
+              effect: (st) =&gt; {
+                st.role = &#39;本地工程项目经理&#39;;
+                st.contract = &#39;劳动合同｜基本月薪 9,500元（游戏模拟）&#39;;
+                st.ending = { id: &#39;E32&#39;, title: &#39;在一座城市扎根&#39;, summary: &#39;依托稳定的本地工程项目口碑，既留在了熟悉的城市，又把电气工程事业做得有声有色。&#39; };
+              },
+              nextNode: () =&gt; &#39;ENDING&#39;
+            },
+            {
+              id: &#39;R3L_PARTNER&#39;,
+              text: &#39;利用积累的本地客户资源，与同事合伙创业&#39;,
+              resultText: () =&gt; &#39;你们决定自己接本地维保和小型配电改造单！&#39;,
+              effect: (st) =&gt; {
+                st.currentRoute = &#39;R8&#39;;
+                st.company = &#39;创智本地配电服务有限公司&#39;;
+                addLog(st, &#39;合伙创业&#39;, &#39;依托本地客户资源创业 → R8&#39;);
+              },
+              nextNode: () =&gt; &#39;R8_W1&#39;
+            }
+          ];
+        }
+        return [
+          {
+            id: &#39;R3L_SWITCH_CO&#39;,
+            text: &#39;换一家制造或研发企业继续工作&#39;,
+            resultText: () =&gt; &#39;你带着本地配电调试经验，顺利入职了一家自动化设备企业。&#39;,
+            effect: (st) =&gt; {
+              st.currentRoute = &#39;R4&#39;;
+              st.company = &#39;恒达机电科技有限公司&#39;;
+              st.location = &#39;宁波&#39;;
+              addLog(st, &#39;换公司&#39;, &#39;无续单后转入制造企业 → R4&#39;);
+            },
+            nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+          },
+          {
+            id: &#39;R3L_PAUSE&#39;,
+            text: &#39;项目结束没有续单，先停下来休息调整并寻找下一份工作&#39;,
+            resultText: () =&gt; &#39;你办理了离职交接，暂时没有工作收入，开始系统复盘履历、投递下一站。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;待业求职中&#39;;
+              st.contract = &#39;暂时没有工作收入&#39;;
+              st.ending = { id: &#39;E33&#39;, title: &#39;暂时停下来找下一份工作&#39;, summary: &#39;工程项目周期结束带来的空窗期不是终点，你在整顿行囊后准备重新出发。&#39; };
+            },
+            nextNode: () =&gt; &#39;ENDING&#39;
+          }
+        ];
+      }
+    },
+
+    // ==================== R4 私企研发与制造线 (W1-W6) ====================
+    R4_ENTRY_W1: {
+      stage: &#39;职场·R4私企制造&#39;,
+      title: &#39;R4-W1 基础岗位入职与适应&#39;,
+      sceneType: &#39;offer&#39;,
+      text: (s) =&gt; `你以本科应届/转岗身份入职了${s.company}，岗位是测试与现场调试助理。工作内容比较基础，但能接触真实产品。`,
+      choices: [
+        {
+          id: &#39;R4E_TEST&#39;,
+          text: &#39;踏实做好实验室测试与质量验证，争取转正为正式测试/质量工程师&#39;,
+          resultText: () =&gt; &#39;你把每一批出厂电控柜的耐压和老化测试数据记录得清清楚楚，顺利转正。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;电气测试工程师&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 7,500元（游戏模拟）&#39;;
+            addLog(s, &#39;基础成长&#39;, &#39;转正为测试工程师&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_FIELD_W3_TEST&#39;
+        },
+        {
+          id: &#39;R4E_FIELD&#39;,
+          text: &#39;主动申请转做现场调试，多跑客户现场积累经验&#39;,
+          resultText: () =&gt; &#39;你背起工具包开始跟单出差，很快熟悉了设备在客户现场的真实工况。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;现场调试工程师&#39;;
+            s.hasFieldDelivery = true;
+            s.contract = &#39;劳动合同｜基本月薪 8,000元 + 出差补贴（游戏模拟）&#39;;
+            addLog(s, &#39;岗位调整&#39;, &#39;从测试助理转向现场调试&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_FIELD_W3&#39;
+        }
+      ]
+    },
+
+    R4_W1: {
+      stage: &#39;职场·R4私企研发&#39;,
+      title: &#39;R4-W1 私企岗位方向选择&#39;,
+      sceneType: &#39;offer&#39;,
+      text: (s) =&gt; `你加入了${s.company}（${s.location}）。这家市场化企业同时有核心产品研发、现场技术支持和初创子业务线，你要选择哪个入口？`,
+      choices: [
+        {
+          id: &#39;R4W1_RD&#39;,
+          text: &#39;进入核心研发部（电力电子/控制研发）&#39;,
+          resultText: () =&gt; &#39;你拿到研发工牌，开始负责控制器硬件原理图设计与软件调试。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;电气研发工程师&#39;;
+            s.hasRdExp = true;
+            s.contract = `劳动合同｜基本月薪 ${s.degree === &#39;硕士&#39; || s.degree === &#39;博士&#39; ? &#39;13,500&#39; : &#39;9,500&#39;}元（游戏模拟）`;
+            addLog(s, &#39;入职岗位&#39;, &#39;私企核心研发工程师&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_RD_W2&#39;
+        },
+        {
+          id: &#39;R4W1_SUP&#39;,
+          text: &#39;进入售前与售后技术支持部&#39;,
+          resultText: () =&gt; &#39;你每天要和不同行业的客户打交道，帮他们选型、解决现场疑难问题。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;技术支持工程师&#39;;
+            s.hasClientExp = true;
+            s.contract = &#39;劳动合同｜基本月薪 8,800元 + 项目奖金（游戏模拟）&#39;;
+            addLog(s, &#39;入职岗位&#39;, &#39;技术支持工程师&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_SUP_W2&#39;
+        },
+        {
+          id: &#39;R4W1_START&#39;,
+          text: &#39;加入公司孵化的新能源初创子公司（或外部初创企业）&#39;,
+          resultText: () =&gt; &#39;初创团队一共不到二十个人，节奏飞快，一个人要顶几个人用。&#39;,
+          effect: (s) =&gt; {
+            s.company = &#39;微能智造初创科技&#39;;
+            s.role = &#39;早期核心电气工程师&#39;;
+            s.hasRdExp = true;
+            s.contract = &#39;劳动合同｜基本月薪 8,500元 + 期权激励（游戏模拟）&#39;;
+            addLog(s, &#39;入职岗位&#39;, &#39;加入初创电气企业&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_START_W2&#39;
+        }
+      ]
+    },
+
+    // R4 研发分支
+    R4_RD_W2: {
+      stage: &#39;职场·R4私企研发&#39;,
+      title: &#39;R4-W2 样机攻关与交付&#39;,
+      sceneType: &#39;badge&#39;,
+      text: (s) =&gt; s.character === &#39;P2&#39;
+        ? &#39;【陈屿专属】新产品样机刚装配完成，你就主动申请提前跟着去客户测试现场驻场，第一时间收集真实波形并修改设计（为此暂时离开了苏州的日常安排，薪资不变）。&#39;
+        : &#39;你连续几周泡在实验室里调PID参数、改PCB布线，终于把新系列变流器的效率做到了行业领先水平。&#39;,
+      choices: [
+        {
+          id: &#39;R4RD_W2_A&#39;,
+          text: &#39;整理完整研发文档与专利署名，完成产品定型&#39;,
+          resultText: () =&gt; &#39;产品顺利量产，你的名字第一次正式印在了公司核心产品的BOM和专利栏上。&#39;,
+          effect: (s) =&gt; {
+            if (s.character === &#39;P2&#39;) s.hasFieldDelivery = true;
+            addLog(s, &#39;研发成果&#39;, &#39;完成核心产品定型量产&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_RD_W3&#39;
+        }
+      ]
+    },
+
+    R4_RD_W3: {
+      stage: &#39;职场·R4私企研发&#39;,
+      title: &#39;R4-W3 市场变化与职业十字路口&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; s.gaokaoScore &gt;= 618 || s.degree !== &#39;本科&#39;
+        ? &#39;产品线大卖，研发部准备扩编。此时原公司面临内部晋升机会，同时外部猎头也发来了其他公司的录用邀请。&#39;
+        : &#39;行业竞争加剧，公司决定战略收缩，你所在的细分产品线被宣布取消！&#39;,
+      choices: (s) =&gt; {
+        const strongLine = s.gaokaoScore &gt;= 618 || s.degree !== &#39;本科&#39;;
+        if (strongLine) {
+          const opts = [
+            {
+              id: &#39;R4RD_W3_DEEP&#39;,
+              text: &#39;继续深耕产品研发，打磨下一代核心架构&#39;,
+              resultText: () =&gt; &#39;你选择远离繁琐的行政汇报，专心攻克下一代功率模块技术。&#39;,
+              effect: (st) =&gt; {
+                st.role = &#39;资深主任研发工程师&#39;;
+                st.contract = &#39;劳动合同｜基本月薪 15,000元（游戏模拟）&#39;;
+                st.ending = { id: &#39;E40&#39;, title: &#39;那些图纸有了我的名字&#39;, summary: &#39;把热爱的电路与代码变成了一代代量产产品，在研发深水区留下自己的印记。&#39; };
+              },
+              nextNode: () =&gt; &#39;ENDING&#39;
+            },
+            {
+              id: &#39;R4RD_W3_LEAD&#39;,
+              text: &#39;竞争带研发团队，成为技术负责人&#39;,
+              resultText: () =&gt; &#39;你决定挑战管理与架构统筹，申请带一个研发小组。&#39;,
+              effect: (st) =&gt; { addLog(st, &#39;竞聘方向&#39;, &#39;竞争带研发团队&#39;); },
+              nextNode: () =&gt; &#39;R4_W4_LEAD&#39;
+            }
+          ];
+          if (s.character === &#39;P3&#39;) {
+            opts.push({
+              id: &#39;R4RD_P3_NEG&#39;,
+              text: &#39;【许诺专属】拿外部录用通知与原公司谈岗位调整&#39;,
+              resultText: () =&gt; &#39;你把外部offer坦诚地摆在研发总监桌上。公司很看重你的沟通与推进能力，提出了“留下独立负责一个新小项目”的替代方案！&#39;,
+              effect: (st) =&gt; {
+                st.role = &#39;新产品小项目负责人&#39;;
+                st.contract = &#39;劳动合同｜基本月薪 14,500元（游戏模拟）&#39;;
+                addLog(st, &#39;许诺谈判&#39;, &#39;谈成留下负责小项目&#39;);
+              },
+              nextNode: () =&gt; &#39;R4_W4_LEAD&#39;
+            });
+          }
+          return opts;
+        }
+        // 产品线取消
+        return [
+          {
+            id: &#39;R4RD_CANC_INT&#39;,
+            text: &#39;申请内部转岗到公司其他仍在盈利的产品线&#39;,
+            resultText: () =&gt; &#39;公司协调你转入了工业自动化测试部门，保住了工作，地点不变。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;自动化测试工程师&#39;;
+              addLog(st, &#39;内部转岗&#39;, &#39;产品线取消后内部转岗&#39;);
+            },
+            nextNode: () =&gt; &#39;R4_FIELD_W3_TEST&#39;
+          },
+          {
+            id: &#39;R4RD_CANC_JOB&#39;,
+            text: &#39;带着自己做出的作品和图纸，离开公司重新求职&#39;,
+            resultText: () =&gt; &#39;你带着过去几年的研发作品集离开，暂时进入求职空窗期，准备寻找更稳定的平台。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;带着作品求职中&#39;;
+              st.contract = &#39;暂时没有工作收入&#39;;
+              st.ending = { id: &#39;E42&#39;, title: &#39;带着作品重新求职&#39;, summary: &#39;产品线调整或公司波动没有击垮你，手里的真实项目作品是你下一段旅程的底气。&#39; };
+            },
+            nextNode: () =&gt; &#39;ENDING&#39;
+          }
+        ];
+      }
+    },
+
+    R4_W4_LEAD: {
+      stage: &#39;职场·R4私企研发&#39;,
+      title: &#39;R4-W4 研发团队负责人晋升&#39;,
+      sceneType: &#39;promotion&#39;,
+      text: () =&gt; &#39;你开始带着八名硬件和软件工程师推进整机研发，既要拍板技术方案，也要为交付节点负责。&#39;,
+      choices: [
+        {
+          id: &#39;R4WL_E41&#39;,
+          text: &#39;稳步带好研发团队，推动产品全面落地&#39;,
+          resultText: () =&gt; &#39;新系列产品如期上市，你正式站稳了技术负责人的位置。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;研发技术负责人&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 18,000元 + 年终绩效（游戏模拟）&#39;;
+            s.ending = { id: &#39;E41&#39;, title: &#39;技术负责人&#39;, summary: &#39;从画第一张原理图开始，一步步成长为能统筹整个研发团队的技术负责人。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    // R4 现场调试与测试质量
+    R4_FIELD_W3: {
+      stage: &#39;职场·R4私企制造&#39;,
+      title: &#39;R4-W3 长期出差还是转固定地点？&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;做了一年多现场调试，你发现自己几乎一半时间都在出差。此时公司质量部有个空缺，同时工程部也在招人。&#39;,
+      choices: [
+        {
+          id: &#39;R4F_TO_R3&#39;,
+          text: &#39;继续接受长期出差，转入工程施工与现场调试路线&#39;,
+          resultText: () =&gt; &#39;你喜欢现场解决问题的成就感，正式转入专职工程调试队伍。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R3&#39;;
+            addLog(s, &#39;职业转线&#39;, &#39;从私企调试转入专职工程线 → R3&#39;);
+          },
+          nextNode: () =&gt; &#39;R3_TRAVEL_W3&#39;
+        },
+        {
+          id: &#39;R4F_TO_TEST&#39;,
+          text: &#39;转入厂内测试或质量控制岗位，留在固定地点&#39;,
+          resultText: () =&gt; &#39;你申请调回厂区测试实验室，告别了频繁出差。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;质量与测试主管工程师&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 8,800元（游戏模拟）&#39;;
+            addLog(s, &#39;岗位调整&#39;, &#39;转入固定地点测试与质量岗&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_FIELD_W3_TEST&#39;
+        }
+      ]
+    },
+
+    R4_FIELD_W3_TEST: {
+      stage: &#39;职场·R4私企制造&#39;,
+      title: &#39;R4-W6 留在固定地点做技术&#39;,
+      sceneType: &#39;badge&#39;,
+      text: () =&gt; &#39;你在厂区的测试与质量体系里越做越稳，每天按时上下班，把每一台出厂设备的隐患都拦在出厂前。&#39;,
+      choices: [
+        {
+          id: &#39;R4FT_E43&#39;,
+          text: &#39;继续留在固定地点深耕测试与质量技术&#39;,
+          resultText: () =&gt; &#39;不一定非要惊天动地，把好每一台设备的质量关同样是一份踏实的职业。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E43&#39;, title: &#39;留在固定地点做技术&#39;, summary: &#39;选择了无需长期奔波的测试与质量岗位，在固定的城市里稳健地做着电气技术工作。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    // R4 技术支持分支
+    R4_SUP_W2: {
+      stage: &#39;职场·R4私企支持&#39;,
+      title: &#39;R4-W2 技术支持与客户沟通&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;几年技术支持做下来，你既懂自家产品的脾气，也摸透了不同行业客户的痛点。现在有两个转岗方向摆在面前：&#39;,
+      choices: [
+        {
+          id: &#39;R4S_SOL&#39;,
+          text: &#39;转岗成为行业解决方案工程师（偏重技术方案设计）&#39;,
+          resultText: () =&gt; &#39;你成了研发团队与大客户之间的“翻译官”，专门为客户定制整套电气驱动解决方案。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;高级解决方案工程师&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 12,000元（游戏模拟）&#39;;
+            s.ending = { id: &#39;E44&#39;, title: &#39;技术与客户之间&#39;, summary: &#39;站在技术与客户需求的交汇点，用专业方案赢得客户信任，成为不可或缺的解决方案专家。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R4S_SALES&#39;,
+          text: &#39;转岗成为技术销售（收入结构改为“低底薪＋订单提成”，需背负业绩考核）&#39;,
+          resultText: () =&gt; &#39;你勇敢迈出了这一步，开始直接为订单、回款和年度销售指标负责！&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;大客户技术销售经理&#39;;
+            s.contract = &#39;劳动合同｜底薪 6,000元 + 订单提成（与业绩挂钩，游戏模拟）&#39;;
+            s.ending = { id: &#39;E45&#39;, title: &#39;开始为订单负责&#39;, summary: &#39;凭借过硬的电气技术背景转型技术销售，学会了读懂市场、谈判并直接为订单负责。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    // R4 初创企业分支
+    R4_START_W2: {
+      stage: &#39;职场·R4初创企业&#39;,
+      title: &#39;R4-W2 初创企业的生死考验&#39;,
+      sceneType: &#39;notice&#39;,
+      text: (s) =&gt; (s.hasRdExp &amp;&amp; s.gaokaoScore &gt;= 605)
+        ? &#39;经过两年半的摸爬滚打，你们做的储能变流器拿到了头部大厂的批量订单，公司完成A轮融资，步入正轨！&#39;
+        : &#39;由于市场回款慢、融资未能按期到位，这家初创公司现金流断裂，最终宣布解散停业。&#39;,
+      choices: (s) =&gt; {
+        const survived = s.hasRdExp &amp;&amp; s.gaokaoScore &gt;= 605;
+        if (survived) {
+          return [{
+            id: &#39;R4ST_WIN&#39;,
+            text: &#39;选择留下，作为早期核心员工陪伴公司成长&#39;,
+            resultText: () =&gt; &#39;你见证了公司从十几个人的小房间搬进整层写字楼。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;初创公司核心技术骨干&#39;;
+              st.contract = &#39;劳动合同｜基本月薪 14,000元 + 核心期权（游戏模拟）&#39;;
+              st.ending = { id: &#39;E46&#39;, title: &#39;早期团队的核心员工&#39;, summary: &#39;熬过了初创期最艰难的日子，随公司一起长大，成为核心技术骨干。&#39; };
+            },
+            nextNode: () =&gt; &#39;ENDING&#39;
+          }];
+        }
+        return [
+          {
+            id: &#39;R4ST_FAIL_OTHER&#39;,
+            text: &#39;带着这两年全栈练出来的作品，重新投递成熟企业&#39;,
+            resultText: () =&gt; &#39;虽然初创公司停业了，但你一个人画板子、调代码攒下的实战作品让你很快获得了新面试。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;带着作品求职中&#39;;
+              st.contract = &#39;暂时没有工作收入&#39;;
+              st.ending = { id: &#39;E42&#39;, title: &#39;带着作品重新求职&#39;, summary: &#39;初创企业的经营失败不是你的失败，这两年攒下的全栈工程作品正带你走向下一家企业。&#39; };
+            },
+            nextNode: () =&gt; &#39;ENDING&#39;
+          }
+        ];
+      }
+    },
+
+    // ==================== R5 海外线 (W1-W6) ====================
+    R5_W1: {
+      stage: &#39;职场·R5海外线&#39;,
+      title: &#39;R5-W1 海外外派邀请与合同选择&#39;,
+      sceneType: &#39;flight&#39;,
+      text: (s) =&gt; {
+        if (isFemale(s) &amp;&amp; !s.gd1Resolved &amp;&amp; s.company === &#39;华远国际工程有限公司&#39;) {
+          return &#39;【职场事件】尽管你完全符合海外项目的语言与技术标准，但华远国际的部门主管却以“女生不适合海外常驻现场”为由，将你的名字从本批外派名单中划掉，只给你留了一个国内行政协调岗。&#39;;
+        }
+        return `你所在的${s.company}有一项东南亚或中东电网工程进入现场交付期，公司向你发出外派邀请。外派合同明确区分“基本工资”与“驻外津贴”。`;
+      },
+      choices: (s) =&gt; {
+        if (isFemale(s) &amp;&amp; !s.gd1Resolved &amp;&amp; s.company === &#39;华远国际工程有限公司&#39;) {
+          return [
+            {
+              id: &#39;GD1_A&#39;,
+              text: &#39;要求按公开岗位标准参与公平选拔&#39;,
+              resultText: () =&gt; s.hasFieldDelivery
+                ? &#39;由于你此前已完成现场交付，项目技术负责人出面支持你重新考核，最终为你争取到了短期试派机会！&#39;
+                : &#39;你提出了公平选拔申请，考核组虽然认可你的英语成绩，但仍以“缺乏现场经验”为由维持原决定。你可以选择接受国内岗位或跳槽。&#39;,
+              effect: (st) =&gt; {
+                st.gd1Resolved = true;
+                if (st.hasFieldDelivery) {
+                  st.role = &#39;海外项目短期试派工程师&#39;;
+                  st.location = &#39;东南亚项目现场（试派）&#39;;
+                  st.overseasAllowanceActive = true;
+                  st.contract = &#39;试派合同｜基本工资 9,500元 + 驻外津贴 4,000元（游戏模拟）&#39;;
+                  addLog(st, &#39;争取成功&#39;, &#39;获海外短期试派机会&#39;);
+                } else {
+                  addLog(st, &#39;选拔受阻&#39;, &#39;缺乏现场经验未能改判&#39;);
+                }
+              },
+              nextNode: () =&gt; s.hasFieldDelivery ? &#39;R5_TRIAL_W3&#39; : &#39;R5_GD1_FALLBACK&#39;
+            },
+            {
+              id: &#39;GD1_B&#39;,
+              text: &#39;接受当前提供的国内协调岗位（本轮不外派）&#39;,
+              resultText: () =&gt; &#39;你选择先留在本部负责国内外项目协调，这同样是一条稳健的项目管理路线。&#39;,
+              effect: (st) =&gt; {
+                st.gd1Resolved = true;
+                st.role = &#39;国际项目国内协调专员&#39;;
+                st.location = &#39;北京/国内总部&#39;;
+                st.contract = &#39;劳动合同｜基本工资 9,500元（无驻外津贴，游戏模拟）&#39;;
+                addLog(st, &#39;岗位选择&#39;, &#39;接受国内项目协调岗&#39;);
+              },
+              nextNode: () =&gt; &#39;R3_FIXED_W6&#39;
+            },
+            {
+              id: &#39;GD1_C&#39;,
+              text: &#39;拒绝这种安排，带着经历应聘另一家国际工程公司&#39;,
+              resultText: () =&gt; &#39;你带着国际项目实习/工程背景投递了“海川能源工程有限公司”，顺利通过公开岗位考核，拿到了正式海外合同！&#39;,
+              effect: (st) =&gt; {
+                st.gd1Resolved = true;
+                st.company = &#39;海川能源工程有限公司&#39;;
+                st.role = &#39;海外现场电气工程师&#39;;
+                st.location = &#39;东南亚/中东项目现场&#39;;
+                st.overseasAllowanceActive = true;
+                st.contract = &#39;一年期海外合同｜基本工资 10,000元 + 驻外津贴 5,000元（游戏模拟）&#39;;
+                addLog(st, &#39;跳槽成功&#39;, &#39;入职海川能源获海外合同&#39;);
+              },
+              nextNode: () =&gt; &#39;R5_YEAR_W3&#39;
+            },
+            {
+              id: &#39;GD1_D&#39;,
+              text: &#39;保留记录并向公司人力资源部正式提出异议&#39;,
+              resultText: () =&gt; (st =&gt; st.hasIntlExp || st.hasFieldDelivery)(s)
+                ? &#39;人资部门复核了你的国际项目背景与过往记录，进入重新评审程序，最终恢复了你的试派资格。&#39;
+                : &#39;人资部门回复称“维持部门用人决定”，但允许你在公司内部申请其他非外派岗位或自行离职。&#39;,
+              effect: (st) =&gt; {
+                st.gd1Resolved = true;
+                if (st.hasIntlExp || st.hasFieldDelivery) {
+                  st.role = &#39;海外项目试派工程师&#39;;
+                  st.location = &#39;海外项目现场（试派）&#39;;
+                  st.overseasAllowanceActive = true;
+                  st.contract = &#39;试派合同｜基本工资 9,500元 + 驻外津贴 4,000元（游戏模拟）&#39;;
+                  addLog(st, &#39;异议复核&#39;, &#39;重新评审通过，获试派资格&#39;);
+                } else {
+                  addLog(st, &#39;异议结果&#39;, &#39;公司维持原决定&#39;);
+                }
+              },
+              nextNode: () =&gt; (s.hasIntlExp || s.hasFieldDelivery) ? &#39;R5_TRIAL_W3&#39; : &#39;R5_GD1_FALLBACK&#39;
+            }
+          ];
+        }
+
+        const opts = [
+          {
+            id: &#39;R5W1_YEAR&#39;,
+            text: &#39;直接签署一年期海外外派合同&#39;,
+            resultText: () =&gt; &#39;你签下了一年期外派合同，拿到了前往项目所在国的机票。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;海外现场电气工程师&#39;;
+              st.location = &#39;海外项目驻地&#39;;
+              st.overseasAllowanceActive = true;
+              st.contract = &#39;一年期海外合同｜基本工资 10,000元 + 驻外津贴 5,000元（游戏模拟）&#39;;
+              addLog(st, &#39;海外外派&#39;, &#39;签署一年期海外合同&#39;);
+            },
+            nextNode: () =&gt; &#39;R5_YEAR_W3&#39;
+          },
+          {
+            id: &#39;R5W1_DECLINE&#39;,
+            text: &#39;拒绝外派，争取国内项目或留在当前岗位&#39;,
+            resultText: () =&gt; &#39;你权衡了离家时间与个人生活规划，决定留在国内发展。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;国内工程项目工程师&#39;;
+              st.location = &#39;国内总部&#39;;
+              st.overseasAllowanceActive = false;
+              st.contract = &#39;劳动合同｜基本工资 9,500元（游戏模拟）&#39;;
+              addLog(st, &#39;拒绝外派&#39;, &#39;选择留在国内发展&#39;);
+            },
+            nextNode: () =&gt; &#39;R3_FIXED_W6&#39;
+          }
+        ];
+        if (s.character === &#39;P1&#39;) {
+          opts.unshift({
+            id: &#39;R5W1_P1_TRIAL&#39;,
+            text: &#39;【林夏专属】提出“先短期试派三个月，再决定是否签一年合同”&#39;,
+            resultText: () =&gt; &#39;雇主同意了你的方案！你先以三个月短期试派身份飞往海外现场，亲身体验再做长远决定。&#39;,
+            effect: (st) =&gt; {
+              st.role = &#39;海外项目短期试派工程师&#39;;
+              st.location = &#39;海外项目驻地（试派）&#39;;
+              st.overseasAllowanceActive = true;
+              st.contract = &#39;短期试派｜基本工资 9,500元 + 驻外津贴 4,000元（游戏模拟）&#39;;
+              addLog(st, &#39;林夏试派&#39;, &#39;先短期试派三个月&#39;);
+            },
+            nextNode: () =&gt; &#39;R5_TRIAL_W3&#39;
+          });
+        }
+        return opts;
+      }
+    },
+
+    R5_GD1_FALLBACK: {
+      stage: &#39;职场·R5海外线&#39;,
+      title: &#39;R5 维持原决定后的选择&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;既然原部门维持了决定，你不会把时间耗在原地：&#39;,
+      choices: [
+        {
+          id: &#39;R5GF_STAY&#39;,
+          text: &#39;接受国内转岗，留在总部做项目管理&#39;,
+          resultText: () =&gt; &#39;你转入了国内工程协调部门，工作稳定。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;国内项目协调专员&#39;;
+            s.location = &#39;国内总部&#39;;
+            s.contract = &#39;劳动合同｜基本工资 9,200元（游戏模拟）&#39;;
+          },
+          nextNode: () =&gt; &#39;R3_FIXED_W6&#39;
+        },
+        {
+          id: &#39;R5GF_LEAVE&#39;,
+          text: &#39;离开这家公司，应聘海川能源工程有限公司&#39;,
+          resultText: () =&gt; &#39;你通过了海川能源的公开考核，拿到了正式海外工程师合同！&#39;,
+          effect: (s) =&gt; {
+            s.company = &#39;海川能源工程有限公司&#39;;
+            s.role = &#39;海外现场电气工程师&#39;;
+            s.location = &#39;海外项目驻地&#39;;
+            s.overseasAllowanceActive = true;
+            s.contract = &#39;一年期海外合同｜基本工资 10,000元 + 驻外津贴 5,000元（游戏模拟）&#39;;
+          },
+          nextNode: () =&gt; &#39;R5_YEAR_W3&#39;
+        }
+      ]
+    },
+
+    R5_TRIAL_W3: {
+      stage: &#39;职场·R5海外线&#39;,
+      title: &#39;R5-W3 短期试派期满选择&#39;,
+      sceneType: &#39;contract&#39;,
+      text: () =&gt; &#39;三个月试派很快结束。你体验了跨文化沟通、英语技术图纸核对以及远离家乡的驻地生活。现在你要决定是否正式签署一年期海外合同：&#39;,
+      choices: [
+        {
+          id: &#39;R5T_SIGN&#39;,
+          text: &#39;适应良好，正式签署一年期海外合同&#39;,
+          resultText: () =&gt; &#39;你签下了一年期外派合同，全面接手海外站点的电气调试管理。&#39;,
+          effect: (s) =&gt; {
+            s.overseasTrialPassed = true;
+            s.role = &#39;海外现场电气工程师&#39;;
+            s.overseasAllowanceActive = true;
+            s.contract = &#39;一年期海外合同｜基本工资 10,000元 + 驻外津贴 5,000元（游戏模拟）&#39;;
+            addLog(s, &#39;试派转正&#39;, &#39;签署一年期海外合同&#39;);
+          },
+          nextNode: () =&gt; &#39;R5_YEAR_W3&#39;
+        },
+        {
+          id: &#39;R5T_BACK&#39;,
+          text: &#39;不太适应长期驻外生活，返回国内岗位继续发展&#39;,
+          resultText: () =&gt; &#39;你选择回国！合同中的驻外津贴随之停止，你回到国内总部继续从事工程技术工作。&#39;,
+          effect: (s) =&gt; {
+            s.overseasAllowanceActive = false;
+            s.role = &#39;国内工程技术工程师&#39;;
+            s.location = &#39;国内总部&#39;;
+            s.contract = &#39;劳动合同｜基本工资 9,500元（驻外津贴已停止，游戏模拟）&#39;;
+            addLog(s, &#39;试派回国&#39;, &#39;返回国内岗位，驻外津贴停止&#39;);
+          },
+          nextNode: () =&gt; &#39;R5_BACK_W6&#39;
+        }
+      ]
+    },
+
+    R5_YEAR_W3: {
+      stage: &#39;职场·R5海外线&#39;,
+      title: &#39;R5-W5 一年期满：海外项目的文化与沟通大考&#39;,
+      sceneType: &#39;contract&#39;,
+      text: () =&gt; &#39;一年的海外合同即将期满。你在现场顶住了语言和标准差异（IEC与当地电网规范并行），顺利交付了海外变电站。现在到了续约或转身的时刻：&#39;,
+      choices: [
+        {
+          id: &#39;R5Y_RENEW&#39;,
+          text: &#39;续签海外合同，继续在另一座时区工作&#39;,
+          resultText: () =&gt; &#39;你签下了新一轮海外合同，海外项目部把你视为核心骨干。&#39;,
+          effect: (s) =&gt; {
+            s.overseasAllowanceActive = true;
+            s.role = &#39;海外资深电气项目经理&#39;;
+            s.contract = &#39;续签海外合同｜基本工资 11,500元 + 驻外津贴 5,500元（游戏模拟）&#39;;
+            s.ending = { id: &#39;E50&#39;, title: &#39;办公室在另一座时区&#39;, summary: &#39;适应了跨文化工程协作，在海外电网与能源项目中持续深耕。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R5Y_HOME&#39;,
+          text: &#39;选择回国，接受国内岗位安排（驻外津贴停止）&#39;,
+          resultText: () =&gt; &#39;你飞回国内，合同中的驻外津贴正式停止，只保留国内岗位基本薪酬，但终于回到了熟悉的生活圈。&#39;,
+          effect: (s) =&gt; {
+            s.overseasAllowanceActive = false;
+            s.role = &#39;国内总部技术支持主管&#39;;
+            s.location = &#39;国内城市&#39;;
+            s.contract = &#39;劳动合同｜基本工资 10,500元（驻外津贴已停止，游戏模拟）&#39;;
+          },
+          nextNode: () =&gt; &#39;R5_BACK_W6&#39;
+        },
+        {
+          id: &#39;R5Y_OTHER&#39;,
+          text: &#39;凭海外项目经历，应聘其他跨国工程/能源企业&#39;,
+          resultText: () =&gt; &#39;你向几家大型跨国能源企业投出了简历。&#39;,
+          effect: (s) =&gt; { addLog(s, &#39;外部应聘&#39;, &#39;凭海外经历投递其他公司&#39;); },
+          nextNode: () =&gt; &#39;R5_OTHER_W6&#39;
+        }
+      ]
+    },
+
+    R5_BACK_W6: {
+      stage: &#39;职场·R5海外线&#39;,
+      title: &#39;R5-W6 把生活搬回国内&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;回国后的前两周还在倒时差，但很快你就重新适应了国内的节奏。没有了驻外津贴，生活却多了实实在在的陪伴。&#39;,
+      choices: [
+        {
+          id: &#39;R5B_E51&#39;,
+          text: &#39;在国内岗位踏实开启新阶段&#39;,
+          resultText: () =&gt; &#39;海外那段经历变成了你履历上闪亮的一页，而你的生活重新锚定在了国内。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E51&#39;, title: &#39;我把生活搬回国内&#39;, summary: &#39;在完成海外历练后主动选择回国，停掉驻外津贴，换回国内安稳的日常与新起点。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R5_OTHER_W6: {
+      stage: &#39;职场·R5海外线&#39;,
+      title: &#39;R5-W6 跨国企业应聘结果&#39;,
+      sceneType: &#39;offer&#39;,
+      text: (s) =&gt; (s.hasIntlExp || s.overseasTrialPassed || s.uniFocus === &#39;intl&#39;)
+        ? &#39;录用通知到达！一家全球能源设备巨头看中你的海外交付经历，为你开出了国际项目区域经理的正式职位。&#39;
+        : &#39;对方虽然认可你的现场经历，但对全英文商务谈判能力仍有顾虑，本轮未能录用。好在原公司仍为你保留了续约选项。&#39;,
+      choices: (s) =&gt; {
+        const win = s.hasIntlExp || s.overseasTrialPassed || s.uniFocus === &#39;intl&#39;;
+        if (win) {
+          return [{
+            id: &#39;R5O_E52&#39;,
+            text: &#39;接受新公司录用，深耕国际能源项目赛道&#39;,
+            resultText: () =&gt; &#39;国际项目正式成了你的长期职业方向！&#39;,
+            effect: (st) =&gt; {
+              st.company = &#39;跨国能源系统有限公司&#39;;
+              st.role = &#39;国际项目电气经理&#39;;
+              st.location = &#39;上海/全球项目巡回&#39;;
+              st.contract = &#39;新劳动合同｜基本工资 16,000元 + 差旅补贴（游戏模拟）&#39;;
+              st.ending = { id: &#39;E52&#39;, title: &#39;国际项目成了我的方向&#39;, summary: &#39;凭借过硬的海外工程履历成功跳槽，在国际化电气工程舞台上站稳脚跟。&#39; };
+            },
+            nextNode: () =&gt; &#39;ENDING&#39;
+          }];
+        }
+        return [
+          {
+            id: &#39;R5O_RENEW&#39;,
+            text: &#39;保留原公司合同，续签海外或回国岗位&#39;,
+            resultText: () =&gt; &#39;你选择先留任原公司，继续累积英语和国际商务经验。&#39;,
+            effect: (st) =&gt; {
+              st.ending = { id: &#39;E50&#39;, title: &#39;办公室在另一座时区&#39;, summary: &#39;留在原国际工程公司继续海外项目历练，稳步打磨跨国交付能力。&#39; };
+            },
+            nextNode: () =&gt; &#39;ENDING&#39;
+          }
+        ];
+      }
+    },
+
+    // ==================== R6 教师工作线 (W1-W6) ====================
+    R6_PUB_W1: {
+      stage: &#39;职场·R6教师线&#39;,
+      title: &#39;R6-W1 公办中学入职与备课&#39;,
+      sceneType: &#39;classroom&#39;,
+      text: (s) =&gt; `你在${s.company}拿到了高一物理课表。从电路分析切换到中学物理课堂，你每天都要琢磨怎么把抽象的电磁感应讲得让学生听懂。`,
+      choices: [
+        {
+          id: &#39;R6P_W1_A&#39;,
+          text: &#39;用心设计课堂演示实验，站稳第一学期讲台&#39;,
+          resultText: () =&gt; &#39;你自制了电磁感应小教具，学生们眼睛都亮了，课堂反响非常好。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;中学物理教师（聘用制）&#39;;
+            s.contract = &#39;学校聘用合同｜基本月薪 7,200元（游戏模拟）&#39;;
+            addLog(s, &#39;教学起步&#39;, &#39;完成首学期物理课堂教学&#39;);
+          },
+          nextNode: () =&gt; &#39;R6_PUB_W3&#39;
+        }
+      ]
+    },
+
+    R6_PUB_W3: {
+      stage: &#39;职场·R6教师线&#39;,
+      title: &#39;R6-W3 教学分工与考核节点&#39;,
+      sceneType: &#39;default&#39;,
+      text: () =&gt; &#39;工作进入第三年，学校教学处安排新的岗位分工，同时区教研室也有跟岗学习机会。你的选择是：&#39;,
+      choices: [
+        {
+          id: &#39;R6P_W3_CLASS&#39;,
+          text: &#39;继续把全部精力放在一线课堂教学与实验打磨上&#39;,
+          resultText: () =&gt; &#39;你成了学校物理组最受欢迎的任课老师之一。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E60&#39;, title: &#39;讲台成为我的工作现场&#39;, summary: &#39;把工科人的严谨带进中学物理课堂，在日复一日的备课与讲授中找到职业价值。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R6P_W3_HEAD&#39;,
+          text: &#39;接受班主任工作，承担班级管理与家校沟通&#39;,
+          resultText: () =&gt; &#39;你接手了一个高二班级，每天要处理早读、谈心和家校沟通，工作远远不止一堂课。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;中学物理教师兼班主任&#39;;
+            s.contract = &#39;学校聘用合同｜基本月薪 8,000元含班主任津贴（游戏模拟）&#39;;
+            s.ending = { id: &#39;E61&#39;, title: &#39;我的工作不只是一堂课&#39;, summary: &#39;兼任班主任后，在繁琐的家校沟通与学生成长陪伴中体会到了教育的完整重量。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R6P_W3_RES&#39;,
+          text: &#39;申请参与区级物理教研岗位选拔（研究怎样教物理）&#39;,
+          condition: (s) =&gt; s.degree === &#39;硕士&#39; || s.gaokaoScore &gt;= 625 || s.uniFocus === &#39;teaching&#39;,
+          lockReason: () =&gt; &#39;教研岗位选拔通常需要教学准备背景、较高学业基础或硕士学历&#39;,
+          resultText: () =&gt; &#39;你凭借优秀的公开课和教学论文，成功获得区教研员/备课组教研岗位机会！&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;区级/校级物理教研骨干&#39;;
+            s.contract = &#39;学校聘用合同｜基本月薪 8,600元（游戏模拟）&#39;;
+            s.ending = { id: &#39;E62&#39;, title: &#39;开始研究怎样教物理&#39;, summary: &#39;从站稳讲台走向教学研究，致力于开发更好的物理课程与实验教学法。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R6_PRIV_W1: {
+      stage: &#39;职场·R6民办教师&#39;,
+      title: &#39;R6-W1 民办中学的快节奏考核&#39;,
+      sceneType: &#39;classroom&#39;,
+      text: (s) =&gt; `在${s.company}，课时量比公办学校多出不少，每学期末都要面对学生评教和成绩考核。`,
+      choices: [
+        {
+          id: &#39;R6PR_ADAPT&#39;,
+          text: &#39;适应学校考核节奏，打磨高效课堂并留校发展&#39;,
+          resultText: () =&gt; &#39;两年下来你的班级物理成绩名列前茅，在民办学校彻底站稳了脚跟。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;民办中学骨干物理教师&#39;;
+            s.contract = &#39;民办学校劳动合同｜基本月薪 9,000元含绩效（游戏模拟）&#39;;
+            s.ending = { id: &#39;E63&#39;, title: &#39;在这所学校站稳脚跟&#39;, summary: &#39;在竞争激烈的民办中学用教学实力站稳了脚跟，成为深受家长和学生信任的物理老师。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R6PR_PUB&#39;,
+          text: &#39;觉得考核压力过大，准备符合条件的公办学校招聘&#39;,
+          resultText: () =&gt; &#39;你利用假期复习，成功考入接受电气专业的公办中学合同制岗位。&#39;,
+          effect: (s) =&gt; {
+            s.company = &#39;澄明实验中学（公办合同制）&#39;;
+            s.location = &#39;浙江绍兴&#39;;
+            addLog(s, &#39;教师换校&#39;, &#39;从民办转入公办中学&#39;);
+          },
+          nextNode: () =&gt; &#39;R6_PUB_W3&#39;
+        },
+        {
+          id: &#39;R6PR_R4&#39;,
+          text: &#39;发现自己还是更适合做工程技术，回企业求职&#39;,
+          resultText: () =&gt; &#39;你决定重返电气工程制造业，用工科背景开启新阶段。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;恒达机电科技有限公司&#39;;
+            s.location = &#39;宁波&#39;;
+            addLog(s, &#39;教师转回企业&#39;, &#39;离开学校回企业 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_ENTRY_W1&#39;
+        }
+      ]
+    },
+
+    R6_VOC_W1: {
+      stage: &#39;职场·R6职校教师&#39;,
+      title: &#39;R6-W1 职校电气实训教室&#39;,
+      sceneType: &#39;classroom&#39;,
+      text: (s) =&gt; `在${s.company}，你的主战场不是黑板，而是摆满PLC实训台、变频器和电工接线板的实训车间。`,
+      choices: [
+        {
+          id: &#39;R6V_TRAIN&#39;,
+          text: &#39;重点带好日常电工与PLC实训课程，把工程经验带进教室&#39;,
+          resultText: () =&gt; &#39;你手把手教学生规范接线和排查故障，很多毕业生进了当地制造企业就成了抢手技工。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;职校电气专业实训教师&#39;;
+            s.contract = &#39;职校劳动合同｜基本月薪 7,800元（游戏模拟）&#39;;
+            s.ending = { id: &#39;E64&#39;, title: &#39;把工程经验带进教室&#39;, summary: &#39;在职业学校实训课堂上把电气工程经验传授给学生，培养出一批批扎实的技能人才。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R6V_COMP&#39;,
+          text: &#39;带领学生备战省级技能竞赛与校企合作项目&#39;,
+          resultText: () =&gt; &#39;你和几名学生泡在实训室调试参赛设备，一起拿下省级技能大赛奖项并完成了企业委托小项目！&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;职校竞赛指导骨干教师&#39;;
+            s.contract = &#39;职校劳动合同｜基本月薪 8,500元含竞赛奖励（游戏模拟）&#39;;
+            s.ending = { id: &#39;E65&#39;, title: &#39;和学生一起完成作品&#39;, summary: &#39;带领职校学生在技能竞赛和校企项目中真刀真枪做作品，实现了工程与教育的完美结合。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    // ==================== R7 深造后的研发与科研工作线 ====================
+    R7_UNI_W1: {
+      stage: &#39;职场·R7高校教研&#39;,
+      title: &#39;R7-W1 高校青椒的起步（教学与科研双线压力）&#39;,
+      sceneType: &#39;classroom&#39;,
+      text: (s) =&gt; `入职${s.company}后，你面对的是青年教师的真实压力：一边要备课讲授《电力电子技术》等本科专业课，一边要申请基金、带研究生做实验。`,
+      choices: [
+        {
+          id: &#39;R7U_BOTH&#39;,
+          text: &#39;在科研攻关与本科讲台之间找到平衡，扎根高校&#39;,
+          resultText: () =&gt; &#39;你拿下了第一个青年基金项目，同时你的《电力电子技术》课也成了学院口碑课程。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;高校讲师/副教授（教学科研岗）&#39;;
+            s.contract = &#39;高校聘用合同｜基本月薪 12,000元 + 科研绩效（游戏模拟）&#39;;
+            s.ending = { id: &#39;E70&#39;, title: &#39;实验室与讲台&#39;, summary: &#39;通过公开招聘进入高校，在实验室攻关与三尺讲台之间找到了自己的节奏。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R7U_R4&#39;,
+          text: &#39;发现自己不喜欢高校考核与长期写本子，转入企业前沿研发&#39;,
+          resultText: () =&gt; &#39;你把目光转向产业界，高学历研发背景让你在企业同样抢手。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;远景智控电气有限公司&#39;;
+            s.location = &#39;苏州&#39;;
+            addLog(s, &#39;博士转企业&#39;, &#39;离开高校转向企业研发 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_W1&#39;
+        }
+      ]
+    },
+
+    R7_INST_W1: {
+      stage: &#39;职场·R7研究机构&#39;,
+      title: &#39;R7-W1 研究机构的长期课题攻关&#39;,
+      sceneType: &#39;badge&#39;,
+      text: (s) =&gt; `进入${s.company}后，你不再需要像高校那样承担繁重教学任务，而是全身心投入新型电力系统或特种装备的长期机理研究。`,
+      choices: [
+        {
+          id: &#39;R7I_STAY&#39;,
+          text: &#39;沉下心来，把一个核心科学/工程问题研究透彻&#39;,
+          resultText: () =&gt; &#39;几年攻关后，你的研究成果成功应用于国家级示范工程。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;研究机构副研究员/高级工程师&#39;;
+            s.contract = `科研机构合同｜基本月薪 ${s.degree === &#39;博士&#39; ? &#39;14,500&#39; : &#39;11,500&#39;}元（游戏模拟）`;
+            s.ending = { id: &#39;E71&#39;, title: &#39;把一个问题研究下去&#39;, summary: &#39;在研究机构里远离浮躁，用数年时间把一个电气前沿问题真正研究透彻。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R7I_R4&#39;,
+          text: &#39;希望更快看到产品商业化落地，转入企业研发&#39;,
+          resultText: () =&gt; &#39;你带着科研积累转战市场一线研发。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;远景智控电气有限公司&#39;;
+            s.location = &#39;苏州&#39;;
+            addLog(s, &#39;科研转企业&#39;, &#39;转入企业研发 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_W1&#39;
+        }
+      ]
+    },
+
+    // ==================== R8 创业线 (W1-W6) ====================
+    R8_W1: {
+      stage: &#39;职场·R8创业线&#39;,
+      title: &#39;R8-W1 小公司起步的业务抉择&#39;,
+      sceneType: &#39;startup&#39;,
+      text: (s) =&gt; `你和合伙人注册了${s.company}。创业初期资金有限，你们手头有两类订单选择，合同条款截然不同：`,
+      choices: [
+        {
+          id: &#39;R8W1_SMALL&#39;,
+          text: &#39;选择小项目、确认付款安排并分阶段交付收款&#39;,
+          resultText: () =&gt; &#39;你们先接了两个小规模配电改造和设备调试单，按节点收齐了每一笔款项，现金流稳步健康。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;创业公司联合创始人&#39;;
+            s.contract = &#39;创业经营收入（波动，目前现金流正向）&#39;;
+            addLog(s, &#39;创业策略&#39;, &#39;小项目分阶段交付与收款&#39;);
+          },
+          nextNode: () =&gt; &#39;R8_W3_STEADY&#39;
+        },
+        {
+          id: &#39;R8W1_BIG&#39;,
+          text: &#39;借款垫资接下没有可靠付款保障的大单&#39;,
+          resultText: () =&gt; &#39;为了快速做大规模，你们签了一个垫资比例极高的大项目。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;创业公司联合创始人&#39;;
+            s.contract = &#39;创业经营收入（波动，垫资负债中）&#39;;
+            addLog(s, &#39;创业策略&#39;, &#39;借款垫资接大单&#39;);
+          },
+          nextNode: () =&gt; &#39;R8_W3_BIG&#39;
+        }
+      ]
+    },
+
+    R8_W3_STEADY: {
+      stage: &#39;职场·R8创业线&#39;,
+      title: &#39;R8-W3 合伙人分歧与并购邀约&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;业务稳定两年后，合伙人在“继续做小而美”还是“快速扩招”上产生分歧；同时，一家成熟的大型电气企业向你们发来了整体团队合作/收购邀约。&#39;,
+      choices: [
+        {
+          id: &#39;R8S_KEEP&#39;,
+          text: &#39;与合伙人协商重新分工，继续稳健经营&#39;,
+          resultText: () =&gt; &#39;你们明确了技术交付与商务拓展的权责边界，公司虽然不大，但每年都在稳步盈利。&#39;,
+          effect: (s) =&gt; {
+            s.ending = { id: &#39;E80&#39;, title: &#39;一家小公司的灯还亮着&#39;, summary: &#39;坚持审慎交付与清晰回款，在激烈的电气工程市场里守住了一家健康运转的小公司。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R8S_ACQ&#39;,
+          text: &#39;接受成熟企业的合作或收购，团队转为受雇部门负责人&#39;,
+          resultText: () =&gt; &#39;你的小团队整体并入成熟企业，不用再一个人扛下全部经营风险，自己转为受雇部门负责人。&#39;,
+          effect: (s) =&gt; {
+            s.company = &#39;宏远电气集团（原团队并入）&#39;;
+            s.role = &#39;工程服务部负责人&#39;;
+            s.contract = &#39;劳动合同｜基本月薪 16,000元 + 部门绩效（游戏模拟）&#39;;
+            s.ending = { id: &#39;E82&#39;, title: &#39;我把公司变成了一个部门&#39;, summary: &#39;通过业务合作与并购把创业团队带入更大平台，自己从老板转为稳健的部门负责人。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        }
+      ]
+    },
+
+    R8_W3_BIG: {
+      stage: &#39;职场·R8创业线&#39;,
+      title: &#39;R8-W5 大单回款大考&#39;,
+      sceneType: &#39;notice&#39;,
+      text: () =&gt; &#39;大单施工到80%时，发包方突然因自身资金问题暂停项目并拖欠进度款，银行贷款利息和工人工资却一天也不能等。&#39;,
+      choices: [
+        {
+          id: &#39;R8B_END&#39;,
+          text: &#39;及时止损，结算剩余资产并停止公司经营&#39;,
+          resultText: () =&gt; &#39;你勇敢地签字清算了公司，没有让自己滑向更大的债务泥潭。第一次创业结束了，但你收获了最真实的一课。&#39;,
+          effect: (s) =&gt; {
+            s.role = &#39;创业清算后待业调整&#39;;
+            s.contract = &#39;暂时没有工作收入&#39;;
+            s.ending = { id: &#39;E81&#39;, title: &#39;第一次创业，结束了&#39;, summary: &#39;因为缺乏付款保障的大单垫资导致资金链断裂，公司停止经营；这只是一段创业的结束，不是人生的失败。&#39; };
+          },
+          nextNode: () =&gt; &#39;ENDING&#39;
+        },
+        {
+          id: &#39;R8B_BACK_R4&#39;,
+          text: &#39;拆伙停止创业，带着项目经验回到成熟企业任职&#39;,
+          resultText: () =&gt; &#39;你收拾好心情，凭借扎实的电气工程与客户端经验回到成熟私企，很快拿到了管理/技术offer。&#39;,
+          effect: (s) =&gt; {
+            s.currentRoute = &#39;R4&#39;;
+            s.company = &#39;远景智控电气有限公司&#39;;
+            s.location = &#39;杭州&#39;;
+            addLog(s, &#39;创业转身&#39;, &#39;停止创业，回成熟企业 → R4&#39;);
+          },
+          nextNode: () =&gt; &#39;R4_W1&#39;
+        }
+      ]
+    },
+
+    // ==================== 提前结局节点 ====================
+    E01: {
+      stage: &#39;结局·高中转向&#39;,
+      title: &#39;E01 我没有走进电气学院&#39;,
+      sceneType: &#39;ending_early&#39;,
+      text: () =&gt; &#39;因为高中选科没有凑齐物理和化学的组合，或者你主动选择了别的兴趣领域，你的大学志愿走向了非电气专业。这同样是一段全新的、属于你自己的青年时光。&#39;,
+      choices: [],
+      autoEnding: { id: &#39;E01&#39;, title: &#39;我没有走进电气学院&#39;, summary: &#39;在高中选科阶段转向其他专业，没有进入电气工程及其自动化专业。&#39; }
+    },
+    E02: {
+      stage: &#39;结局·复读&#39;,
+      title: &#39;E02 再给自己一年&#39;,
+      sceneType: &#39;ending_early&#39;,
+      text: () =&gt; &#39;你没有勉强填报不心仪的志愿，而是决定把这一年的遗憾留给复读班的晨光。这是另一段人生的开端。&#39;,
+      choices: [],
+      autoEnding: { id: &#39;E02&#39;, title: &#39;再给自己一年&#39;, summary: &#39;对本轮高考可选院校不满意，选择复读一年重新出发。&#39; }
+    },
+    E03: {
+      stage: &#39;结局·跨界&#39;,
+      title: &#39;E03 我选择了另一条路&#39;,
+      sceneType: &#39;ending_early&#39;,
+      text: () =&gt; &#39;学了四年电气工程，你并不觉得遗憾——数理思维和工程方法已经刻在骨子里。毕业时你决定走出电气本行业，去探索更广阔的赛道。&#39;,
+      choices: [],
+      autoEnding: { id: &#39;E03&#39;, title: &#39;我选择了另一条路&#39;, summary: &#39;顺利完成电气本科学业后，主动选择跨行就业。&#39; }
+    },
+    E04: {
+      stage: &#39;结局·二战考研&#39;,
+      title: &#39;E04 把下一年留给自己&#39;,
+      sceneType: &#39;ending_early&#39;,
+      text: () =&gt; &#39;你拒绝了将就调剂，决定再给自己一年时间全力冲刺理想院校的电气研究生。&#39;,
+      choices: [],
+      autoEnding: { id: &#39;E04&#39;, title: &#39;把下一年留给自己&#39;, summary: &#39;本科毕业考研失利后决定二战，全力备考下一年。&#39; }
+    },
+    ENDING: {
+      stage: &#39;结局&#39;,
+      title: &#39;人生阶段总结&#39;,
+      sceneType: &#39;ending&#39;,
+      text: () =&gt; &#39;&#39;,
+      choices: []
+    }
+  };
+
+  // ==================== APP STATE &amp; HISTORY ====================
+  let appState = {
+    started: false,
+    currentNodeId: null,
+    state: createInitialState(),
+    pendingResult: null, // { choiceText, resultText, nextNodeId }
+    history: [] // [{ nodeId, nodeTitle, stage, stateSnapshot, choiceText }]
+  };
+
+  function saveToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    } catch (e) {}
+  }
+
+  function loadFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed &amp;&amp; parsed.state &amp;&amp; parsed.currentNodeId) {
+          appState = parsed;
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function clearStorage() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  }
+
+  // ==================== SVG &amp; PROP CARD RENDERER ====================
+  function getAvatarSvg(charId) {
+    const c = CHARACTERS[charId];
+    return `
+      &lt;svg class=&quot;w-12 h-12 shrink-0&quot; viewBox=&quot;0 0 64 64&quot; fill=&quot;none&quot;&gt;
+        &lt;circle cx=&quot;32&quot; cy=&quot;32&quot; r=&quot;30&quot; fill=&quot;${c.avatarBg}&quot; stroke=&quot;${c.avatarStroke}&quot; stroke-width=&quot;2&quot;/&gt;
+        &lt;circle cx=&quot;32&quot; cy=&quot;24&quot; r=&quot;10&quot; fill=&quot;${c.avatarStroke}&quot; opacity=&quot;0.85&quot;/&gt;
+        &lt;path d=&quot;M16 50c0-8.8 7.2-14 16-14s16 5.2 16 14&quot; fill=&quot;${c.avatarStroke}&quot; opacity=&quot;0.25&quot;/&gt;
+        &lt;path d=&quot;M18 50c0-7.5 6.3-12 14-12s14 4.5 14 12&quot; stroke=&quot;${c.avatarStroke}&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot;/&gt;
+      &lt;/svg&gt;
+    `;
+  }
+
+  function renderPropCard(node, s) {
+    switch (node.sceneType) {
+      case &#39;score_report&#39;:
+        return `
+          &lt;div class=&quot;rounded-xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/70 to-white p-4 space-y-3&quot;&gt;
+            &lt;div class=&quot;flex items-center justify-between border-b border-indigo-100 pb-2&quot;&gt;
+              &lt;span class=&quot;text-xs font-bold tracking-wider text-indigo-700 uppercase&quot;&gt;浙江省普通高考成绩单 · 游戏模拟&lt;/span&gt;
+              &lt;span class=&quot;text-[11px] px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 font-medium&quot;&gt;${s.subjects}&lt;/span&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;flex items-baseline justify-between&quot;&gt;
+              &lt;div&gt;
+                &lt;div class=&quot;text-xs text-slate-500&quot;&gt;考生：${CHARACTERS[s.character].name}（学习策略：${s.studyPlan}）&lt;/div&gt;
+                &lt;div class=&quot;text-xs text-slate-500 mt-0.5&quot;&gt;高中实践：${s.hasHsProject ? &#39;✅ 已完成完整电子制作作品&#39; : &#39;无完整高中制作作品&#39;}&lt;/div&gt;
+              &lt;/div&gt;
+              &lt;div class=&quot;text-right&quot;&gt;
+                &lt;div class=&quot;text-3xl font-extrabold text-indigo-700&quot;&gt;${s.gaokaoScore}&lt;span class=&quot;text-sm font-normal ml-0.5&quot;&gt;分&lt;/span&gt;&lt;/div&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1&quot;&gt;
+              ${UNIVERSITIES.map(u =&gt; {
+                const unlocked = s.gaokaoScore &gt;= u.refScore;
+                return `
+                  &lt;div class=&quot;p-2.5 rounded-lg border text-xs ${unlocked ? &#39;bg-white border-emerald-200&#39; : &#39;bg-slate-50 border-slate-200 opacity-65&#39;}&quot;&gt;
+                    &lt;div class=&quot;font-bold text-slate-800&quot;&gt;${u.name}&lt;/div&gt;
+                    &lt;div class=&quot;text-[11px] text-slate-500 mt-0.5&quot;&gt;2025浙江参考：${u.refScore}分&lt;/div&gt;
+                    &lt;div class=&quot;mt-1 font-semibold ${unlocked ? &#39;text-emerald-600&#39; : &#39;text-slate-400&#39;}&quot;&gt;${unlocked ? &#39;● 已解锁&#39; : &#39;○ 未达参考线&#39;}&lt;/div&gt;
+                  &lt;/div&gt;
+                `;
+              }).join(&#39;&#39;)}
+            &lt;/div&gt;
+          &lt;/div&gt;
+        `;
+      case &#39;admission_letter&#39;:
+        return `
+          &lt;div class=&quot;envelope-open rounded-xl border-2 border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50/40 p-5 shadow-sm text-center space-y-2&quot;&gt;
+            &lt;div class=&quot;inline-block px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold tracking-wider&quot;&gt;游戏模拟 · 录取通知书&lt;/div&gt;
+            &lt;h4 class=&quot;text-lg font-extrabold text-slate-900&quot;&gt;${s.university}&lt;/h4&gt;
+            &lt;p class=&quot;text-sm text-slate-700&quot;&gt;恭喜 &lt;span class=&quot;font-bold&quot;&gt;${CHARACTERS[s.character].name}&lt;/span&gt; 同学被我校 &lt;span class=&quot;font-semibold text-rose-700&quot;&gt;${s.uniMajor}&lt;/span&gt; 专业录取！&lt;/p&gt;
+            &lt;div class=&quot;text-xs text-slate-500 pt-1&quot;&gt;报到地点：${s.location} · 本科学制四年&lt;/div&gt;
+          &lt;/div&gt;
+        `;
+      case &#39;uni_schedule&#39;:
+        return `
+          &lt;div class=&quot;rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2&quot;&gt;
+            &lt;div class=&quot;text-xs font-bold text-slate-700&quot;&gt;电气工程及其自动化 · 共同必修核心课程&lt;/div&gt;
+            &lt;div class=&quot;flex flex-wrap gap-1.5&quot;&gt;
+              ${CORE_COURSES.map(c =&gt; `&lt;span class=&quot;px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] text-slate-700&quot;&gt;${c}&lt;/span&gt;`).join(&#39;&#39;)}
+            &lt;/div&gt;
+          &lt;/div&gt;
+        `;
+      case &#39;badge&#39;:
+      case &#39;offer&#39;:
+      case &#39;contract&#39;:
+      case &#39;flight&#39;:
+      case &#39;promotion&#39;:
+      case &#39;classroom&#39;:
+      case &#39;startup&#39;:
+        if (!s.company &amp;&amp; !s.role) return &#39;&#39;;
+        return `
+          &lt;div class=&quot;rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-wrap items-center justify-between gap-3&quot;&gt;
+            &lt;div class=&quot;space-y-0.5&quot;&gt;
+              &lt;div class=&quot;flex items-center gap-2&quot;&gt;
+                &lt;span class=&quot;text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700&quot;&gt;游戏模拟 · 职场档案&lt;/span&gt;
+                &lt;span class=&quot;text-xs font-bold text-slate-900&quot;&gt;${s.company || &#39;待定单位&#39;}&lt;/span&gt;
+              &lt;/div&gt;
+              &lt;div class=&quot;text-xs text-slate-600&quot;&gt;岗位：${s.role || &#39;入职定岗中&#39;} · 地点：${s.location}&lt;/div&gt;
+            &lt;/div&gt;
+            ${s.contract ? `&lt;div class=&quot;text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700&quot;&gt;${s.contract}&lt;/div&gt;` : &#39;&#39;}
+          &lt;/div&gt;
+        `;
+      default:
+        return &#39;&#39;;
+    }
+  }
+
+  // ==================== MAIN RENDERING ====================
+  function render() {
+    const root = document.getElementById(&#39;game-root&#39;);
+    const topBar = document.getElementById(&#39;top-bar&#39;);
+
+    if (!appState.started) {
+      topBar.classList.add(&#39;hidden&#39;);
+      renderIntroAndCharacterSelect(root);
+      return;
+    }
+
+    topBar.classList.remove(&#39;hidden&#39;);
+    updateHud();
+
+    // Check if showing pending result feedback
+    if (appState.pendingResult) {
+      renderResultStep(root);
+      return;
+    }
+
+    const node = NODES[appState.currentNodeId];
+    if (!node) return;
+
+    // Handle autoEnding early endings or final ENDING
+    if (node.autoEnding) {
+      appState.state.ending = node.autoEnding;
+    }
+    if (appState.currentNodeId === &#39;ENDING&#39; || node.autoEnding) {
+      renderEndingCard(root, appState.state.ending, node.text ? node.text(appState.state) : &#39;&#39;);
+      return;
+    }
+
+    const sceneText = typeof node.text === &#39;function&#39; ? node.text(appState.state) : node.text;
+    const rawChoices = typeof node.choices === &#39;function&#39; ? node.choices(appState.state) : node.choices;
+    const propHtml = renderPropCard(node, appState.state);
+
+    root.innerHTML = `
+      &lt;div class=&quot;bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-5 fade-in&quot;&gt;
+        &lt;div class=&quot;space-y-1&quot;&gt;
+          &lt;div class=&quot;text-xs font-semibold text-indigo-600&quot;&gt;${node.stage}&lt;/div&gt;
+          &lt;h2 class=&quot;text-xl font-bold text-slate-900 leading-snug&quot;&gt;${node.title}&lt;/h2&gt;
+        &lt;/div&gt;
+
+        ${propHtml}
+
+        &lt;p class=&quot;text-[15px] text-slate-700 leading-relaxed whitespace-pre-line&quot;&gt;${sceneText}&lt;/p&gt;
+
+        &lt;div class=&quot;space-y-2.5 pt-2&quot;&gt;
+          &lt;div class=&quot;text-xs font-semibold text-slate-400 uppercase tracking-wider&quot;&gt;请做出选择&lt;/div&gt;
+          ${rawChoices.map((c, idx) =&gt; {
+            const unlocked = c.condition ? c.condition(appState.state) : true;
+            const lockMsg = !unlocked &amp;&amp; c.lockReason ? (typeof c.lockReason === &#39;function&#39; ? c.lockReason(appState.state) : c.lockReason) : &#39;&#39;;
+            return `
+              &lt;button
+                type=&quot;button&quot;
+                data-choice-idx=&quot;${idx}&quot;
+                ${unlocked ? &#39;&#39; : &#39;disabled&#39;}
+                class=&quot;choice-btn w-full text-left px-4 py-3.5 rounded-xl border ${
+                  unlocked
+                    ? &#39;border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 text-slate-800 cursor-pointer&#39;
+                    : &#39;border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed&#39;
+                }&quot;
+              &gt;
+                &lt;div class=&quot;flex items-start justify-between gap-3&quot;&gt;
+                  &lt;span class=&quot;text-sm font-medium leading-snug&quot;&gt;${c.text}&lt;/span&gt;
+                  ${unlocked
+                    ? &#39;&lt;span class=&quot;text-indigo-500 text-xs font-bold shrink-0 mt-0.5&quot;&gt;→&lt;/span&gt;&#39;
+                    : &#39;&lt;span class=&quot;text-slate-400 text-xs shrink-0 mt-0.5&quot;&gt;🔒 已锁定&lt;/span&gt;&#39;
+                  }
+                &lt;/div&gt;
+                ${lockMsg ? `&lt;div class=&quot;mt-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200/80 rounded-md px-2.5 py-1 inline-block&quot;&gt;条件不足：${lockMsg}&lt;/div&gt;` : &#39;&#39;}
+              &lt;/button&gt;
+            `;
+          }).join(&#39;&#39;)}
+        &lt;/div&gt;
+      &lt;/div&gt;
+    `;
+
+    // Bind choice clicks
+    root.querySelectorAll(&#39;button[data-choice-idx]&#39;).forEach(btn =&gt; {
+      btn.addEventListener(&#39;click&#39;, () =&gt; {
+        const idx = Number(btn.getAttribute(&#39;data-choice-idx&#39;));
+        handleChoice(rawChoices[idx]);
+      });
+    });
+  }
+
+  function renderIntroAndCharacterSelect(root) {
+    const hasSave = loadFromStorage();
+    root.innerHTML = `
+      &lt;div class=&quot;space-y-6 fade-in&quot;&gt;
+        &lt;!-- Hero Header --&gt;
+        &lt;div class=&quot;bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-4&quot;&gt;
+          &lt;div class=&quot;inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold&quot;&gt;
+            职业人生体验 · 首版完整分支
+          &lt;/div&gt;
+          &lt;h1 class=&quot;text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight&quot;&gt;《如果我学了电气工程》&lt;/h1&gt;
+          &lt;p class=&quot;text-sm sm:text-base text-slate-600 leading-relaxed&quot;&gt;
+            从高中选科、高考填报、大学课程与暑期实习，到电网、铁路、工程施工、私企研发、海外外派、教师、深造科研与创业——&lt;span class=&quot;font-semibold text-slate-800&quot;&gt;你之前选了什么，会真实改变你现在能选什么。&lt;/span&gt;
+          &lt;/p&gt;
+          &lt;div class=&quot;rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 leading-relaxed&quot;&gt;
+            &lt;strong&gt;说明：&lt;/strong&gt;本游戏使用真实专业与院校资料（以浙江选科与2025年浙江专业录取数据为历史参考），人物、录取过程和职业经历经过简化与虚构，不用于预测升学或就业结果。
+          &lt;/div&gt;
+          ${hasSave ? `
+            &lt;div class=&quot;pt-1&quot;&gt;
+              &lt;button id=&quot;btn-continue-save&quot; type=&quot;button&quot; class=&quot;px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition shadow-sm&quot;&gt;
+                继续上次进度（${CHARACTERS[appState.state.character]?.name || &#39;&#39;} · ${appState.state.stage}）
+              &lt;/button&gt;
+            &lt;/div&gt;
+          ` : &#39;&#39;}
+        &lt;/div&gt;
+
+        &lt;!-- Character Selection --&gt;
+        &lt;div class=&quot;space-y-3&quot;&gt;
+          &lt;h2 class=&quot;text-base font-bold text-slate-800 px-1&quot;&gt;选择人物开始新的一局&lt;/h2&gt;
+          &lt;div class=&quot;grid grid-cols-1 gap-3.5&quot;&gt;
+            ${Object.values(CHARACTERS).map(c =&gt; `
+              &lt;button type=&quot;button&quot; data-select-char=&quot;${c.id}&quot; class=&quot;choice-btn w-full text-left bg-white rounded-2xl border border-slate-200 p-5 hover:border-indigo-400 hover:bg-indigo-50/20 flex items-start gap-4 cursor-pointer&quot;&gt;
+                ${getAvatarSvg(c.id)}
+                &lt;div class=&quot;flex-1 min-w-0 space-y-1.5&quot;&gt;
+                  &lt;div class=&quot;flex items-center gap-2&quot;&gt;
+                    &lt;span class=&quot;text-base font-bold text-slate-900&quot;&gt;${c.name}&lt;/span&gt;
+                    &lt;span class=&quot;text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600&quot;&gt;${c.gender}&lt;/span&gt;
+                  &lt;/div&gt;
+                  &lt;p class=&quot;text-sm font-medium text-slate-700&quot;&gt;${c.tagline}&lt;/p&gt;
+                  &lt;p class=&quot;text-xs text-slate-500 leading-relaxed&quot;&gt;${c.bg}&lt;/p&gt;
+                  &lt;div class=&quot;pt-1&quot;&gt;
+                    &lt;span class=&quot;inline-block text-xs px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100&quot;&gt;
+                      &lt;strong&gt;${c.traitTitle}：&lt;/strong&gt;${c.traitDesc}
+                    &lt;/span&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+              &lt;/button&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    `;
+
+    const contBtn = document.getElementById(&#39;btn-continue-save&#39;);
+    if (contBtn) {
+      contBtn.addEventListener(&#39;click&#39;, () =&gt; {
+        appState.started = true;
+        render();
+      });
+    }
+
+    root.querySelectorAll(&#39;button[data-select-char]&#39;).forEach(btn =&gt; {
+      btn.addEventListener(&#39;click&#39;, () =&gt; {
+        const charId = btn.getAttribute(&#39;data-select-char&#39;);
+        startNewGame(charId);
+      });
+    });
+  }
+
+  function startNewGame(charId) {
+    const fresh = createInitialState();
+    fresh.character = charId;
+    fresh.stage = &#39;高一·选科&#39;;
+    addLog(fresh, &#39;人物选择&#39;, `${CHARACTERS[charId].name}（${CHARACTERS[charId].gender}）`);
+    appState = {
+      started: true,
+      currentNodeId: &#39;S1&#39;,
+      state: fresh,
+      pendingResult: null,
+      history: []
+    };
+    saveToStorage();
+    render();
+  }
+
+  function handleChoice(choice) {
+    const currentNode = NODES[appState.currentNodeId];
+    // Push snapshot BEFORE mutating state
+    appState.history.push({
+      nodeId: appState.currentNodeId,
+      nodeTitle: currentNode.title,
+      stage: currentNode.stage,
+      stateSnapshot: cloneState(appState.state),
+      choiceText: choice.text
+    });
+
+    const nextState = cloneState(appState.state);
+    if (choice.effect) choice.effect(nextState);
+    const resultText = typeof choice.resultText === &#39;function&#39; ? choice.resultText(nextState) : choice.resultText;
+    const nextNodeId = typeof choice.nextNode === &#39;function&#39; ? choice.nextNode(nextState) : choice.nextNode;
+
+    appState.state = nextState;
+    appState.pendingResult = {
+      choiceText: choice.text,
+      resultText,
+      nextNodeId
+    };
+    saveToStorage();
+    render();
+  }
+
+  function renderResultStep(root) {
+    const res = appState.pendingResult;
+    root.innerHTML = `
+      &lt;div class=&quot;bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-5 fade-in&quot;&gt;
+        &lt;div class=&quot;inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold&quot;&gt;
+          选择结果
+        &lt;/div&gt;
+        &lt;div class=&quot;text-xs text-slate-500&quot;&gt;你的决定：${res.choiceText}&lt;/div&gt;
+        &lt;p class=&quot;text-base sm:text-lg font-medium text-slate-800 leading-relaxed&quot;&gt;${res.resultText}&lt;/p&gt;
+        &lt;div class=&quot;pt-2&quot;&gt;
+          &lt;button id=&quot;btn-next-step&quot; type=&quot;button&quot; class=&quot;w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition shadow-sm&quot;&gt;
+            继续 →
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    `;
+    document.getElementById(&#39;btn-next-step&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+      appState.currentNodeId = res.nextNodeId;
+      appState.pendingResult = null;
+      saveToStorage();
+      render();
+    });
+  }
+
+  function renderEndingCard(root, ending, extraText) {
+    const s = appState.state;
+    const char = CHARACTERS[s.character];
+    root.innerHTML = `
+      &lt;div class=&quot;bg-white rounded-2xl shadow-md border-2 border-indigo-200 overflow-hidden fade-in&quot;&gt;
+        &lt;div class=&quot;bg-gradient-to-r from-indigo-700 to-slate-800 px-6 py-6 text-white space-y-1.5&quot;&gt;
+          &lt;div class=&quot;text-xs font-semibold uppercase tracking-wider text-indigo-200&quot;&gt;人生结局卡 · ${ending.id}&lt;/div&gt;
+          &lt;h2 class=&quot;text-2xl font-extrabold&quot;&gt;${ending.title}&lt;/h2&gt;
+          &lt;p class=&quot;text-sm text-indigo-100 leading-relaxed&quot;&gt;${ending.summary}&lt;/p&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;p-6 space-y-5&quot;&gt;
+          ${extraText ? `&lt;p class=&quot;text-sm text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200&quot;&gt;${extraText}&lt;/p&gt;` : &#39;&#39;}
+
+          &lt;div class=&quot;grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm&quot;&gt;
+            &lt;div class=&quot;p-3 rounded-xl bg-slate-50 border border-slate-200&quot;&gt;
+              &lt;div class=&quot;text-xs text-slate-400&quot;&gt;人物与学历&lt;/div&gt;
+              &lt;div class=&quot;font-semibold text-slate-800 mt-0.5&quot;&gt;${char.name}（${char.gender}）· ${s.degree}&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;p-3 rounded-xl bg-slate-50 border border-slate-200&quot;&gt;
+              &lt;div class=&quot;text-xs text-slate-400&quot;&gt;毕业院校&lt;/div&gt;
+              &lt;div class=&quot;font-semibold text-slate-800 mt-0.5&quot;&gt;${s.university || &#39;未进入电气学院&#39;}&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;p-3 rounded-xl bg-slate-50 border border-slate-200&quot;&gt;
+              &lt;div class=&quot;text-xs text-slate-400&quot;&gt;当前职业与单位&lt;/div&gt;
+              &lt;div class=&quot;font-semibold text-slate-800 mt-0.5&quot;&gt;${s.role || &#39;阶段转向&#39;}${s.company ? ` @ ${s.company}` : &#39;&#39;}&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;p-3 rounded-xl bg-slate-50 border border-slate-200&quot;&gt;
+              &lt;div class=&quot;text-xs text-slate-400&quot;&gt;生活地点&lt;/div&gt;
+              &lt;div class=&quot;font-semibold text-slate-800 mt-0.5&quot;&gt;${s.location}&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;p-3 rounded-xl bg-slate-50 border border-slate-200 sm:col-span-2&quot;&gt;
+              &lt;div class=&quot;text-xs text-slate-400&quot;&gt;当前合同待遇或收入状态（游戏模拟）&lt;/div&gt;
+              &lt;div class=&quot;font-semibold text-slate-800 mt-0.5&quot;&gt;${s.contract || &#39;尚未进入职场或处于升学/转向阶段&#39;}&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;space-y-2&quot;&gt;
+            &lt;div class=&quot;text-xs font-bold text-slate-500 uppercase tracking-wider&quot;&gt;本局人生路径&lt;/div&gt;
+            &lt;div class=&quot;space-y-1.5 max-h-56 overflow-y-auto pr-1&quot;&gt;
+              ${s.logs.map(l =&gt; `
+                &lt;div class=&quot;flex items-start gap-2 text-xs&quot;&gt;
+                  &lt;span class=&quot;px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium shrink-0&quot;&gt;${l.label}&lt;/span&gt;
+                  &lt;span class=&quot;text-slate-700 py-0.5&quot;&gt;${l.detail}&lt;/span&gt;
+                &lt;/div&gt;
+              `).join(&#39;&#39;)}
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;flex flex-wrap gap-3 pt-2 border-t border-slate-100&quot;&gt;
+            &lt;button id=&quot;btn-end-fork&quot; type=&quot;button&quot; class=&quot;flex-1 px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-sm font-semibold hover:bg-indigo-100 transition&quot;&gt;
+              回到关键选择
+            &lt;/button&gt;
+            &lt;button id=&quot;btn-end-restart&quot; type=&quot;button&quot; class=&quot;flex-1 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition&quot;&gt;
+              换一个人物
+            &lt;/button&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    `;
+
+    document.getElementById(&#39;btn-end-fork&#39;).addEventListener(&#39;click&#39;, () =&gt; openHistoryModal(true));
+    document.getElementById(&#39;btn-end-restart&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+      clearStorage();
+      appState.started = false;
+      appState.pendingResult = null;
+      appState.history = [];
+      appState.state = createInitialState();
+      render();
+    });
+  }
+
+  function updateHud() {
+    const s = appState.state;
+    const c = CHARACTERS[s.character];
+    document.getElementById(&#39;hud-char&#39;).textContent = `${c.name} · ${c.gender}`;
+    document.getElementById(&#39;hud-stage&#39;).textContent = s.stage;
+    document.getElementById(&#39;hud-meta&#39;).textContent = s.university ? `${s.university} | ${s.location}` : s.location;
+    document.getElementById(&#39;btn-undo&#39;).disabled = appState.history.length === 0 &amp;&amp; !appState.pendingResult;
+  }
+
+  // ==================== HISTORY / ROLLBACK / MODALS ====================
+  function openHistoryModal(jumpMode) {
+    const modal = document.getElementById(&#39;modal-overlay&#39;);
+    const title = document.getElementById(&#39;modal-title&#39;);
+    const body = document.getElementById(&#39;modal-body&#39;);
+    title.textContent = jumpMode ? &#39;回到关键选择（将清除该节点之后的经历与合同）&#39; : &#39;我的经历与路线回溯&#39;;
+
+    const s = appState.state;
+    const logsHtml = `
+      &lt;div class=&quot;space-y-1.5&quot;&gt;
+        &lt;div class=&quot;text-xs font-bold text-slate-500&quot;&gt;当前累计经历&lt;/div&gt;
+        &lt;div class=&quot;flex flex-wrap gap-1.5&quot;&gt;
+          &lt;span class=&quot;px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs&quot;&gt;学历：${s.degree}&lt;/span&gt;
+          ${s.hasHsProject ? &#39;&lt;span class=&quot;px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs&quot;&gt;有高中制作作品&lt;/span&gt;&#39; : &#39;&#39;}
+          ${s.hasReturnOffer ? &#39;&lt;span class=&quot;px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs&quot;&gt;企业留用意向&lt;/span&gt;&#39; : &#39;&#39;}
+          ${s.hasFieldDelivery ? &#39;&lt;span class=&quot;px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs&quot;&gt;现场交付经历&lt;/span&gt;&#39; : &#39;&#39;}
+          ${s.hasRdExp ? &#39;&lt;span class=&quot;px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs&quot;&gt;研发经历&lt;/span&gt;&#39; : &#39;&#39;}
+          ${s.hasIntlExp ? &#39;&lt;span class=&quot;px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs&quot;&gt;国际项目经历&lt;/span&gt;&#39; : &#39;&#39;}
+          ${s.teacherCert !== &#39;none&#39; ? &#39;&lt;span class=&quot;px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs&quot;&gt;已完成教师资格&lt;/span&gt;&#39; : &#39;&#39;}
+        &lt;/div&gt;
+      &lt;/div&gt;
+    `;
+
+    const historyHtml = appState.history.length === 0
+      ? &#39;&lt;div class=&quot;text-slate-400 text-xs&quot;&gt;暂无历史决策记录。&lt;/div&gt;&#39;
+      : `&lt;div class=&quot;space-y-2&quot;&gt;
+          &lt;div class=&quot;text-xs font-bold text-slate-500&quot;&gt;点击任意历史节点可回溯修改选择&lt;/div&gt;
+          ${appState.history.map((h, i) =&gt; `
+            &lt;div class=&quot;p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3&quot;&gt;
+              &lt;div class=&quot;min-w-0&quot;&gt;
+                &lt;div class=&quot;text-xs font-bold text-indigo-700&quot;&gt;${h.nodeTitle}&lt;/div&gt;
+                &lt;div class=&quot;text-xs text-slate-600 truncate mt-0.5&quot;&gt;曾选：${h.choiceText}&lt;/div&gt;
+              &lt;/div&gt;
+              &lt;button type=&quot;button&quot; data-jump-idx=&quot;${i}&quot; class=&quot;px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-indigo-400 hover:text-indigo-700 shrink-0&quot;&gt;
+                回到这里
+              &lt;/button&gt;
+            &lt;/div&gt;
+          `).join(&#39;&#39;)}
+        &lt;/div&gt;`;
+
+    body.innerHTML = logsHtml + historyHtml;
+    modal.classList.remove(&#39;hidden&#39;);
+    modal.classList.add(&#39;flex&#39;);
+
+    body.querySelectorAll(&#39;button[data-jump-idx]&#39;).forEach(btn =&gt; {
+      btn.addEventListener(&#39;click&#39;, () =&gt; {
+        const idx = Number(btn.getAttribute(&#39;data-jump-idx&#39;));
+        jumpToHistory(idx);
+        closeHistoryModal();
+      });
+    });
+  }
+
+  function closeHistoryModal() {
+    const modal = document.getElementById(&#39;modal-overlay&#39;);
+    modal.classList.add(&#39;hidden&#39;);
+    modal.classList.remove(&#39;flex&#39;);
+  }
+
+  function jumpToHistory(index) {
+    const entry = appState.history[index];
+    if (!entry) return;
+    appState.currentNodeId = entry.nodeId;
+    appState.state = cloneState(entry.stateSnapshot);
+    appState.pendingResult = null;
+    appState.history = appState.history.slice(0, index);
+    saveToStorage();
+    render();
+  }
+
+  function goBackOneStep() {
+    if (appState.pendingResult) {
+      // Undo the pending choice back to the node
+      const last = appState.history.pop();
+      if (last) {
+        appState.currentNodeId = last.nodeId;
+        appState.state = cloneState(last.stateSnapshot);
+      }
+      appState.pendingResult = null;
+      saveToStorage();
+      render();
+      return;
+    }
+    if (appState.history.length &gt; 0) {
+      jumpToHistory(appState.history.length - 1);
+    }
+  }
+
+  function showConfirm(title, msg, onOk) {
+    const overlay = document.getElementById(&#39;confirm-overlay&#39;);
+    document.getElementById(&#39;confirm-title&#39;).textContent = title;
+    document.getElementById(&#39;confirm-msg&#39;).textContent = msg;
+    overlay.classList.remove(&#39;hidden&#39;);
+    overlay.classList.add(&#39;flex&#39;);
+    const okBtn = document.getElementById(&#39;confirm-ok&#39;);
+    const cancelBtn = document.getElementById(&#39;confirm-cancel&#39;);
+    const cleanup = () =&gt; {
+      overlay.classList.add(&#39;hidden&#39;);
+      overlay.classList.remove(&#39;flex&#39;);
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+    };
+    cancelBtn.onclick = cleanup;
+    okBtn.onclick = () =&gt; {
+      cleanup();
+      onOk();
+    };
+  }
+
+  // ==================== GLOBAL CONTROLS ====================
+  document.getElementById(&#39;btn-history&#39;).addEventListener(&#39;click&#39;, () =&gt; openHistoryModal(false));
+  document.getElementById(&#39;btn-undo&#39;).addEventListener(&#39;click&#39;, goBackOneStep);
+  document.getElementById(&#39;btn-restart&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+    showConfirm(&#39;重新开始&#39;, &#39;确定要结束当前人生进度，返回人物选择界面吗？&#39;, () =&gt; {
+      clearStorage();
+      appState.started = false;
+      appState.pendingResult = null;
+      appState.history = [];
+      appState.state = createInitialState();
+      render();
+    });
+  });
+  document.getElementById(&#39;modal-close&#39;).addEventListener(&#39;click&#39;, closeHistoryModal);
+  document.getElementById(&#39;modal-overlay&#39;).addEventListener(&#39;click&#39;, (e) =&gt; {
+    if (e.target.id === &#39;modal-overlay&#39;) closeHistoryModal();
+  });
+
+  // Initial render
+  render();
+})();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
